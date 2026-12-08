@@ -3,7 +3,7 @@ title: "Market summary"
 description: "Multi-symbol snapshot of prices, funding, 24h volume, and open interest. Fast path when called with no symbols."
 ---
 
-Multi-symbol summary of mark / index prices, 24h OHLCV, funding rates, and open interest. Two modes:
+Multi-symbol summary of mark / index prices, 24h OHLCV, funding rates, and open interest. See the same data rendered per market on the [Orderly Dashboard](https://dashboard.orderly.network/markets). Two modes:
 
 - **All-symbols fast path** — omit `symbols`; returns every active market from in-memory caches (typically `<50ms`)
 - **Filtered** — supply a `symbols` array; fans out per-symbol in parallel with a 10s overall budget
