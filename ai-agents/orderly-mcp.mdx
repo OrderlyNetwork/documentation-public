@@ -1,0 +1,198 @@
+---
+title: "Orderly MCP server"
+description: "Connect an AI client to Orderly documentation, APIs, SDK symbols, contracts, and workflows over the Model Context Protocol."
+---
+
+The Orderly MCP server is the reference layer for AI clients. It exposes Orderly documentation,
+API details, SDK symbols, contract addresses, and workflows as MCP tools and resources. It is
+read-only: it never reads account keys, signs a request, or places an order.
+
+- **Hosted endpoint:** `https://mcp.orderly.network/` (Streamable HTTP, no auth, no install)
+- **Local package:** `@orderly.network/mcp-server`
+- **Source:** [OrderlyNetwork/orderly-mcp](https://github.com/OrderlyNetwork/orderly-mcp)
+
+<Note>
+  This is not the trading server. Orderly also publishes the [Trading MCP](/ai-agents/trading-mcp)
+  for live account and order operations, and the [SDK Docs
+  MCP](/build-on-omnichain/builder-marketplace/mcp-sdk-docs) for plugin development.
+</Note>
+
+## Connect the hosted server
+
+Use the hosted endpoint when your client supports remote MCP servers. There is nothing to install
+and no authentication step.
+
+<CodeGroup>
+```jsonc Claude Code / Cursor
+{
+  "mcpServers": {
+    "orderly": {
+      "url": "https://mcp.orderly.network/"
+    }
+  }
+}
+```
+
+```jsonc VS Code
+{
+  "servers": {
+    "orderly": {
+      "url": "https://mcp.orderly.network/"
+    }
+  }
+}
+```
+
+```toml Codex
+[mcp_servers.orderly]
+url = "https://mcp.orderly.network/"
+```
+
+```jsonc OpenCode
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "orderly": {
+        "type": "remote",
+        "url": "https://mcp.orderly.network/",
+        "oauth": false
+      }
+    }
+  }
+}
+```
+
+</CodeGroup>
+
+For OpenCode, `opencode mcp add orderly --global --url https://mcp.orderly.network/` writes the
+same entry.
+
+## Install locally
+
+Use a local install when your client does not support remote MCP, or when you want the server
+pinned as a project dependency.
+
+```bash
+npx @orderly.network/mcp-server init --client <client>
+```
+
+Supported clients: `claude`, `cursor`, `vscode`, `codex`, and `opencode`. The command writes the
+client config and prints the next step.
+
+<CodeGroup>
+```json Claude Code / Cursor
+{
+  "mcpServers": {
+    "orderly": {
+      "command": "npx",
+      "args": ["@orderly.network/mcp-server@latest"]
+    }
+  }
+}
+```
+
+```json VS Code
+{
+  "servers": {
+    "orderly": {
+      "command": "npx",
+      "args": ["@orderly.network/mcp-server@latest"]
+    }
+  }
+}
+```
+
+```toml Codex
+[mcp_servers.orderly]
+command = "npx"
+args = ["@orderly.network/mcp-server@latest"]
+```
+
+```jsonc OpenCode
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "orderly": {
+        "type": "local",
+        "command": ["npx", "@orderly.network/mcp-server@latest"]
+      }
+    }
+  }
+}
+```
+
+</CodeGroup>
+
+## Tools
+
+Every tool is a read-only lookup over data bundled at build time. None of them call the Orderly
+API, consume credentials, or have side effects.
+
+| Tool                          | Purpose                                                      |
+| ----------------------------- | ------------------------------------------------------------ |
+| `search_orderly_docs`         | Search docs and type-accurate SDK symbols                    |
+| `get_contract_addresses`      | Contract addresses per chain and network                     |
+| `explain_workflow`            | Step-by-step guides for common development tasks             |
+| `get_api_info`                | REST, WebSocket, and authentication endpoint details         |
+| `get_indexer_api_info`        | Indexer API metrics, events, trades, and rankings            |
+| `get_component_guide`         | React UI component build guides                              |
+| `get_orderly_one_api_info`    | Orderly One API for DEX creation, graduation, and management |
+| `get_strategy_vault_api_info` | Strategy Vault API for yield strategies and providers        |
+| `get_public_info_api_info`    | Zero-auth Public Info API for market and account data        |
+
+### `search_orderly_docs`
+
+| Parameter | Values                | Description                                                                                                        |
+| --------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `query`   | string, required      | Topic or question                                                                                                  |
+| `limit`   | number                | Maximum results, default `5`                                                                                       |
+| `scope`   | `auto`, `docs`, `sdk` | `sdk` returns hooks, components, types, and functions with signatures; `docs` returns prose; `auto` detects intent |
+| `detail`  | `summary`, `full`     | `summary` keeps responses compact; `full` returns complete section text                                            |
+
+Use `scope: "sdk"` when you need an exact signature or prop name, and `get_component_guide` when
+you already know the component. For an endpoint, use `get_api_info` or the matching domain API
+tool instead of a broad search.
+
+## Resources
+
+Resources expose larger reference documents that an agent can read directly:
+
+- `orderly://overview`
+- `orderly://sdk/hooks`
+- `orderly://sdk/components`
+- `orderly://contracts`
+- `orderly://workflows`
+- `orderly://api/rest`
+- `orderly://api/websocket`
+- `orderly://api/indexer`
+- `orderly://api/public-info`
+
+The resource handlers support fuzzy search and pagination, for example
+`orderly://sdk/hooks?search=useOrderEntry&page=1&limit=5`.
+
+## Example prompts
+
+- "Search the Orderly docs for the isolated margin rules."
+- "What is the USDC address on Arbitrum?"
+- "Show me how to place a first order."
+- "Explain the deposit workflow and the contract calls involved."
+- "Find the `useOrderEntry` signature and its parameters."
+- "What does the Public Info API return for `whaleContext`?"
+
+## Limits
+
+- **Bundled, not live.** The server serves documentation bundled at build time. It does not fetch
+  the live docs site, call the Orderly API, or read an account.
+- **Not an execution tool.** For balances, positions, orders, and withdrawals, use the
+  [Trading MCP](/ai-agents/trading-mcp) or the [CLI](/ai-agents/agent-cli).
+- **Versioned with the package.** Reinstall or restart the local server to pick up a new package
+  version. The hosted server updates independently.
+
+## Related
+
+- [AI agents overview](/ai-agents/overview)
+- [Orderly Trading MCP](/ai-agents/trading-mcp)
+- [Agent CLI](/ai-agents/agent-cli)
+- [SDK Docs MCP](/build-on-omnichain/builder-marketplace/mcp-sdk-docs)

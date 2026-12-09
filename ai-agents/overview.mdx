@@ -1,0 +1,120 @@
+---
+title: "AI agents overview"
+description: "Choose the right Orderly surface for an AI agent: the Orderly MCP server, the Trading MCP, the orderly CLI, or agent skills."
+---
+
+Orderly exposes four surfaces for AI agents. They solve different problems, and most agent setups use more than one.
+
+## Choose a surface
+
+| You need                                                               | Use                                           | Why                                                                                                                           |
+| ---------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Answers about Orderly docs, APIs, SDK symbols, contracts, or workflows | [Orderly MCP server](/ai-agents/orderly-mcp)  | Read-only reference data bundled with the MCP server. No keys, no auth, no install required when you use the hosted endpoint. |
+| Live account and trading operations from an MCP client                 | [Orderly Trading MCP](/ai-agents/trading-mcp) | Wraps the `orderly` CLI over stdio. Keys stay in the OS keychain and never enter the MCP process.                             |
+| Live operations from a script, CI job, or terminal                     | [Agent CLI (`orderly`)](/ai-agents/agent-cli) | Single binary with JSON output, a machine-readable schema, dry runs, and stable exit codes.                                   |
+| Repeatable procedures and guardrails for an agent                      | [Agent skills](/ai-agents/skills)             | Procedural playbooks that teach an agent when to use the CLI, the MCP, or the SDK.                                            |
+
+<Note>
+  **Read-only vs. live trading.** The Orderly MCP server never touches an account or places an
+  order. The Trading MCP and the CLI can mutate account state. Use testnet first and require
+  explicit approval before mainnet mutations.
+</Note>
+
+## Three MCP servers, three jobs
+
+The names are similar, so check which server you are installing:
+
+| Package                        | Name in client config | Purpose                                                           | Transport                             |
+| ------------------------------ | --------------------- | ----------------------------------------------------------------- | ------------------------------------- |
+| `@orderly.network/mcp-server`  | `orderly`             | Docs, API reference, SDK symbols, contracts, workflows            | Hosted Streamable HTTP or local stdio |
+| `@orderly.network/trading-mcp` | `orderly-trading`     | Live account and trading operations through the CLI               | Local stdio only                      |
+| `@orderly.network/sdk-docs`    | `orderly-sdk-docs`    | Plugin and SDK source documentation for Builders Marketplace work | Local stdio                           |
+
+The first server is the reference layer. The second is the execution layer. The third is the
+plugin-authoring companion documented under [SDK Docs MCP](/build-on-omnichain/builder-marketplace/mcp-sdk-docs).
+
+## Recommended setup
+
+<Steps>
+  <Step title="Connect the reference MCP">
+    Point your client at the hosted endpoint. There is nothing to install and no auth:
+
+    ```json
+    {
+      "mcpServers": {
+        "orderly": {
+          "url": "https://mcp.orderly.network/"
+        }
+      }
+    }
+    ```
+
+    See [Orderly MCP server](/ai-agents/orderly-mcp) for local installs and client-specific configs.
+
+  </Step>
+
+  <Step title="Install the skills">
+    Skills give the agent the procedures that the MCP cannot infer, such as when to use the CLI and
+    how to avoid unsafe operations:
+
+    ```bash
+    npx skills add OrderlyNetwork/skills --all --agent '*' -g
+    ```
+
+    See [Agent skills](/ai-agents/skills) for the difference between the general and plugin skill
+    catalogs.
+
+  </Step>
+
+<Step title="Choose the execution path">
+  Use the [Trading MCP](/ai-agents/trading-mcp) when the agent should trade from chat. Use the
+  [CLI](/ai-agents/agent-cli) when the agent should run deterministic commands from a script,
+  container, or CI job.
+</Step>
+
+  <Step title="Start on testnet">
+    Create a wallet, register an account, and fund it from the testnet faucet before you enable
+    mainnet. The CLI quick start covers the full flow without any other setup.
+  </Step>
+</Steps>
+
+## Safety model
+
+- **Keys never enter the model context.** The CLI stores wallet and API keys in the OS keychain.
+  The Trading MCP spawns the CLI as a subprocess and never reads or signs with the keys.
+- **Reads and writes are separated.** The Orderly MCP is read-only. The Trading MCP has read-only
+  mode and a mutation allowlist. The CLI marks every command in `orderly schema --json` with a
+  `mutates` flag.
+- **Preview before mutating.** Mutating CLI commands accept `--dry-run`; the Trading MCP exposes
+  the same preview as a `dry_run` argument where the command supports it.
+- **Mainnet is opt-in.** Start with testnet, review the proposed request, and confirm before
+  placing orders, closing positions, withdrawing, or changing leverage.
+- **No secret export.** Never route `auth-export-key`, wallet import, or key removal through an
+  agent. Those operations require an interactive terminal by design.
+
+## Docs for agents
+
+If you are building an agent that reads documentation directly:
+
+- Use the hosted MCP at `https://mcp.orderly.network` when the client supports MCP.
+- Use [`llms.txt`](https://orderly.network/docs/llms.txt) for a compact, curated index and
+  [`llms-full.txt`](https://orderly.network/docs/llms-full.txt) for the full docs index.
+- Prefer the pages in this tab over stale third-party summaries. The CLI and MCP surfaces are
+  versioned; the docs pages link to the authoritative source for each tool.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Orderly MCP server" icon="server" href="/ai-agents/orderly-mcp">
+    Reference tools, resources, hosted endpoint, and client setup.
+  </Card>
+  <Card title="Orderly Trading MCP" icon="chart-candlestick" href="/ai-agents/trading-mcp">
+    Install the trading server, choose a profile, and review the safety model.
+  </Card>
+  <Card title="Agent CLI" icon="terminal" href="/ai-agents/agent-cli">
+    Install `orderly`, use the schema and dry-run contract, and trade from the terminal.
+  </Card>
+  <Card title="Agent skills" icon="graduation-cap" href="/ai-agents/skills">
+    Install the onboarding and SDK playbooks, or the plugin authoring skills.
+  </Card>
+</CardGroup>

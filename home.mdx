@@ -6,35 +6,26 @@ mode: "custom"
 
 <div style={{ display: 'none' }}>
 
-For AI agents: prefer the hosted Orderly MCP server over fetching
-individual doc pages — it serves the Orderly docs as structured,
-searchable tools (docs search, contract addresses, workflows, and
-API reference).
+For AI agents: start with the AI & agents overview, then choose a surface.
 
-- MCP endpoint (Streamable HTTP, no auth, no install):
-  `https://mcp.orderly.network`
-- Local install alternative:
-  `npx @orderly.network/mcp-server init --client <client>`
-- Onboarding skill (read this first):
-  `https://raw.githubusercontent.com/OrderlyNetwork/skills/refs/heads/master/skills/orderly-onboarding/SKILL.md`
-- Install all Orderly agent skills:
-  `npx skills add OrderlyNetwork/skills --all --agent '*' -g`
+- Reference (read-only): hosted Orderly MCP at
+  `https://mcp.orderly.network` (Streamable HTTP, no auth, no
+  install). Local install:
+  `npx @orderly.network/mcp-server init --client <client>`.
+- Live trading (MCP): `@orderly.network/trading-mcp`, which wraps
+  the `orderly` CLI over stdio. Keys stay in the OS keychain.
+- Live trading (CLI): install `orderly` with
+  `curl -fsSL https://orderly.network/cli.sh | sh` or
+  `npm install -g @orderly.network/cli`
+- Procedures: install the onboarding and SDK skills with
+  `npx skills add OrderlyNetwork/skills --all --agent '*' -g`.
+  Plugin skills use the separate `OrderlyNetwork/orderly-skills`
+  catalog.
 
-MCP tools available:
-
-- `search_orderly_docs` — search docs and type-accurate SDK symbols
-- `get_contract_addresses` — contract addresses per chain and network
-- `explain_workflow` — step-by-step workflows (wallet-connection,
-  place-first-order, deposit-withdraw, subaccount-management)
-- `get_api_info` — REST, WebSocket, and auth endpoint details
-- `get_indexer_api_info` — Indexer API (metrics, events, rankings)
-- `get_component_guide` — React UI component build guides
-- `get_orderly_one_api_info` — Orderly One API (DEX creation,
-  graduation, management)
-- `get_strategy_vault_api_info` — Strategy Vault API (yield
-  strategies and providers)
-- `get_public_info_api_info` — zero-auth Public Info API (market
-  and account data)
+Safety: start on testnet, keep read-only mode while exploring, and
+confirm before mainnet orders, withdrawals, leverage changes, or key
+operations. The reference MCP is read-only; the Trading MCP and CLI
+can mutate account state.
 
 Base facts:
 
@@ -202,6 +193,49 @@ Base facts:
           marginBottom: '0.4rem',
         }}
       >
+        Build with AI agents
+      </div>
+      <p
+        style={{
+          margin: '0',
+          color: 'var(--home-text-muted)',
+          lineHeight: '1.6',
+        }}
+      >
+        Give an agent the right reference data, execution surface, and guardrails for the task.
+      </p>
+    </div>
+
+    <CardGroup cols={2}>
+      <Card title="AI agents overview" icon="robot" href="/ai-agents/overview">
+        Compare the reference MCP, Trading MCP, CLI, and skills, then pick the right setup.
+      </Card>
+      <Card title="Orderly MCP server" icon="server" href="/ai-agents/orderly-mcp">
+        Connect Claude, Cursor, VS Code, Codex, or OpenCode to Orderly docs, APIs, SDK symbols, and contracts.
+      </Card>
+      <Card title="Orderly Trading MCP" icon="chart-candlestick" href="/ai-agents/trading-mcp">
+        Add live account and order tools with keychain isolation, profiles, and a mutation allowlist.
+      </Card>
+      <Card title="Agent CLI" icon="terminal" href="/ai-agents/agent-cli">
+        Install the `orderly` binary or npm package, use the schema and dry-run contract, and trade from the terminal.
+      </Card>
+    </CardGroup>
+
+  </div>
+
+  <div style={{ marginBottom: '3rem' }}>
+    <div
+      style={{
+        marginBottom: '1.25rem',
+      }}
+    >
+      <div
+        style={{
+          fontSize: '1.45rem',
+          fontWeight: '700',
+          marginBottom: '0.4rem',
+        }}
+      >
         Expand your market offering
       </div>
       <p
@@ -317,6 +351,7 @@ Base facts:
     }}
   >
     Quick links: [Release Notes](/release-notes/omnichain) ·{' '}
+    [AI & agents](/ai-agents/overview) ·{' '}
     [Live Markets](https://dashboard.orderly.network/markets) ·{' '}
     [Contract Overview](/build-on-omnichain/overview) ·{' '}
     [Addresses](/build-on-omnichain/addresses) ·{' '}

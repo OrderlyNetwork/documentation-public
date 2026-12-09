@@ -1,0 +1,246 @@
+---
+title: "Agent CLI (`orderly`)"
+description: "Install and use the Orderly Network trading CLI: a static binary and npm launcher for market data, orders, Predict, and account management that is safe for AI agents to run."
+---
+
+`orderly` is the trading CLI for Orderly Network. It ships as a single static binary, so the binary
+itself needs no Node.js runtime, package manager, or dependency tree. An npm launcher is also
+available when Node.js is already present. Source:
+[OrderlyNetwork/cli](https://github.com/OrderlyNetwork/cli).
+
+<Note>
+  **Not the devkit CLI.** `orderly` is not `orderly-devkit`. The devkit CLI
+  (`@orderly.network/devkit`) only scaffolds and publishes Builders Marketplace plugins — see [CLI
+  reference (`orderly-devkit`)](/build-on-omnichain/builder-marketplace/cli-reference). This page is
+  about the trading client.
+</Note>
+
+## What it is
+
+A terminal trading client for Orderly Network. One static binary covers market data, order
+management, algo orders, Orderly Predict, account operations, funds, and streaming, against both
+testnet and mainnet.
+
+## Install
+
+<CodeGroup>
+```bash npm
+npm install -g @orderly.network/cli
+orderly --version
+```
+
+```bash npx
+npx @orderly.network/cli wallet-list
+```
+
+```bash Shell installer (Linux and macOS)
+curl -fsSL https://orderly.network/cli.sh | sh
+orderly --version
+```
+
+</CodeGroup>
+
+The npm package installs one platform binary through `optionalDependencies` and launches it with
+inherited stdio; no install scripts run. If your npm config skips optional dependencies, reinstall
+with `--include=optional`.
+
+The shell installer detects the architecture, verifies the release checksum, and installs to
+`~/.local/bin`. Override the target with `ORDERLY_INSTALL_DIR=/usr/local/bin`, or pin a release with
+`ORDERLY_VERSION`. Require the 2.x line; 1.x is the retired Node CLI.
+
+### Manual install
+
+| Platform | Architecture  | Archive                                     |
+| -------- | ------------- | ------------------------------------------- |
+| Linux    | x86_64        | `orderly-x86_64-unknown-linux-musl.tar.gz`  |
+| Linux    | arm64         | `orderly-aarch64-unknown-linux-musl.tar.gz` |
+| macOS    | Apple silicon | `orderly-aarch64-apple-darwin.tar.gz`       |
+| macOS    | Intel         | `orderly-x86_64-apple-darwin.tar.gz`        |
+| Windows  | x86_64        | `orderly-x86_64-pc-windows-msvc.zip`        |
+| Windows  | arm64         | `orderly-aarch64-pc-windows-msvc.zip`       |
+
+### Linux x86_64
+
+```bash
+curl -fsSL https://github.com/OrderlyNetwork/cli/releases/latest/download/orderly-x86_64-unknown-linux-musl.tar.gz | tar -xz
+install -m 0755 orderly ~/.local/bin/orderly
+```
+
+### Linux arm64
+
+```bash
+curl -fsSL https://github.com/OrderlyNetwork/cli/releases/latest/download/orderly-aarch64-unknown-linux-musl.tar.gz | tar -xz
+install -m 0755 orderly ~/.local/bin/orderly
+```
+
+### macOS Apple silicon
+
+```bash
+curl -fsSL https://github.com/OrderlyNetwork/cli/releases/latest/download/orderly-aarch64-apple-darwin.tar.gz | tar -xz
+install -m 0755 orderly ~/.local/bin/orderly
+```
+
+### macOS Intel
+
+```bash
+curl -fsSL https://github.com/OrderlyNetwork/cli/releases/latest/download/orderly-x86_64-apple-darwin.tar.gz | tar -xz
+install -m 0755 orderly ~/.local/bin/orderly
+```
+
+### Windows
+
+Download `orderly-x86_64-pc-windows-msvc.zip` (or `orderly-aarch64-pc-windows-msvc.zip` on ARM)
+and add the extracted directory to `PATH`.
+
+<Note>
+  Release asset names are unversioned, so `releases/latest/download/...` URLs stay stable and can be
+  used directly in automation. Checksums, cosign signatures, and provenance are documented in
+  [INSTALL.md](https://github.com/OrderlyNetwork/cli/blob/master/INSTALL.md).
+</Note>
+
+## Quick start on testnet
+
+```bash
+orderly wallet-create --type EVM --network testnet
+orderly wallet-register --broker-id demo --network testnet
+orderly faucet-usdc <address> --broker-id demo --chain-id 421614 --network testnet
+orderly wallet-add-key --broker-id demo --scope read,trading --network testnet
+orderly auth-list --network testnet
+orderly account-balance --account <account-id> --network testnet
+orderly order-place PERP_ETH_USDC BUY MARKET 0.01 --account <account-id> --network testnet
+```
+
+Faucet delivery is delayed. Check the balance later if the fresh account is still empty.
+
+## Agent contract
+
+These properties make the CLI safe to expose to an agent:
+
+- **JSON by default.** Add `--csv` for list data and `--pretty` for readable JSON.
+- **Machine-readable command surface.** `orderly schema --json` prints every command, its
+  arguments and flags, which are required, defaults, and whether the command mutates server state.
+  Use it instead of parsing `--help`.
+- **Dry runs.** Mutating commands accept `--dry-run`, which prints the exact request that would be
+  signed and sent, then exits without touching the keychain or the network:
+
+  ```bash
+  orderly order-place PERP_ETH_USDC BUY MARKET 0.01 --account <account-id> --dry-run
+  ```
+
+- **Stable exit codes.** `0` success, `1` unexpected, `2` usage/validation, `3` auth, `4` trading
+  rejection, `5` transient (rate limit or upstream error).
+
+## Key rules
+
+- **`--account` is required** for authenticated commands. Use `orderly auth-list` to find the
+  account ID.
+- **Quote hex account IDs** — `--account "0x5a6b…"`; unquoted hex is parsed as a number.
+- **Symbols are uppercase** — `PERP_ETH_USDC`, not `PERP_ETH_usdc`.
+- **Default network is testnet** — pass `--network mainnet` for production.
+- **Linux needs a Secret Service** — run gnome-keyring or KWallet for keychain access.
+- **Never request `asset` scope for an agent.** `read,trading` is enough for orders and positions;
+  withdrawals should stay a human action.
+
+## What it can do
+
+| Area            | Commands                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setup & auth    | `wallet-create`, `wallet-import`, `wallet-list`, `wallet-show`, `wallet-register`, `wallet-add-key`, `auth-import`, `auth-list`, `auth-show`                        |
+| Account         | `account-info`, `account-balance`, `account-statistics`, `account-limits`, `key-info`, `fee-tier`, `account-liquidations`                                           |
+| Orders          | `order-place`, `order-list`, `order-get`, `order-edit`, `order-cancel`, `order-cancel-all`, `order-cancel-by-client-id`, `order-trades`                             |
+| Batch orders    | `batch-order-place`, `batch-order-cancel`, `batch-order-cancel-by-client-id`                                                                                        |
+| Algo / TP-SL    | `algo-order-place`, `algo-order-list`, `algo-order-edit`, `algo-order-cancel`, `algo-order-cancel-all`, `algo-order-get`, `algo-order-trades`                       |
+| Positions       | `positions-list`, `positions-close`, `positions-history`, `leverage`, `trades`, `funding-history`                                                                   |
+| Market data     | `market-price`, `market-orderbook`, `market-trades`, `symbols`, `kline`, `funding-rates`, `price-changes`, `open-interest`, `liquidated-positions`, `system-status` |
+| Orderly Predict | `predict-rounds`, `predict-round`, `predict-orderbook`, `predict-buy`, `predict-sell`, `predict-close`                                                              |
+| Funds           | `chains`, `tokens`, `deposit-info`, `withdraw`, `asset-history`, `faucet-usdc`, `faucet-account`                                                                    |
+| PnL & rewards   | `settle-pnl`, `settle-pnl-history`, `referral-info`, `distribution-history`, `volume-stats`, `notification-inbox`, `notification-unread`                            |
+| Orderly One     | `broker-create`, `broker-status`                                                                                                                                    |
+
+Run `orderly --help` for the category overview, `orderly <command> --help` for one command, or
+`orderly schema --json` for the full manifest.
+
+## Orderly Predict
+
+Predict uses permanent, per-round symbols. Always read the symbol from `predict-rounds` or
+`predict-round`; never construct or reuse one.
+
+```bash
+orderly predict-rounds --current
+orderly predict-orderbook
+orderly predict-buy <round-symbol> UP 5 --price 0.53 --type IOC --account <account-id>
+orderly predict-buy <round-symbol> DOWN 5 --price 0.58 --type IOC --account <account-id>
+orderly predict-close <round-symbol> --account <account-id>
+```
+
+- The matching engine only has the UP book. Buying DOWN at `d` is sent as `SELL UP @ 1-d`; selling
+  DOWN at `d` is sent as `BUY UP @ 1-d`. `predict-orderbook` shows both sides.
+- Use `down_asks` to buy DOWN and `down_bids` to sell DOWN. `predict-close` computes a protected IOC
+  price two ticks beyond the best bid/ask.
+- The minimum notional is always checked against the UP-book price, even for DOWN orders.
+- `order-place` and `positions-close` are perpetual-futures commands. Use `predict-buy`,
+  `predict-sell`, and `predict-close` for Predict rounds. MARKET orders are rejected by Predict.
+
+## JavaScript and TypeScript (WASM)
+
+The CLI's signing and request layer is also published as a WebAssembly package. It uses the same
+Rust code as the binary, but takes a signer instead of reading the OS keychain. Use it for custom
+agents, bots, browsers, and Cloudflare Workers:
+
+```ts
+import { MemorySigner, OrderlyClient } from "@orderly.network/cli-wasm";
+
+const client = new OrderlyClient({
+  network: "testnet",
+  signer: new MemorySigner({ accountId, privateKey })
+});
+
+const candles = await client.klines("PERP_BTC_USDC", "5m", 200);
+await client.setLeverage("PERP_BTC_USDC", 3);
+await client.placeOrder({
+  symbol: "PERP_BTC_USDC",
+  side: "BUY",
+  orderType: "MARKET",
+  quantity: 0.002
+});
+```
+
+`MemorySigner` is intended for testnet and local use. The native binary remains the keychain-backed
+path for interactive and long-lived local use.
+
+## Security model
+
+Wallet and API keys live in the OS keychain. They are never written to files, and signing happens
+inside the binary. Command output contains results only, so you can give an agent access to the CLI
+without exposing keys.
+
+`auth-export-key` requires an interactive TTY and an explicit confirmation. Wallet import and key
+removal also require a terminal. Those operations are intentionally unavailable to agents.
+
+## CLI or Trading MCP?
+
+Both use the same keychain and the same command surface:
+
+- Use the [Trading MCP](/ai-agents/trading-mcp) when an MCP client should call tools from chat.
+- Use the CLI when a script, container, cron job, or CI pipeline should run deterministic commands.
+
+The Trading MCP bundles a pinned CLI and spawns it as a subprocess. It does not reimplement signing
+or key storage.
+
+## Troubleshooting
+
+| Symptom                                    | Fix                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------ |
+| `401`                                      | API key not registered or wrong network — run `wallet-add-key`           |
+| `403`                                      | Signature invalid or expired — check the system clock                    |
+| Empty account list                         | Wrong network, or no key stored — run `auth-list`, then `wallet-add-key` |
+| `Account not found` or missing `--account` | Run `auth-list` and pass the ID, quoted if hex                           |
+| Keychain error on Linux                    | Start gnome-keyring or KWallet (Secret Service)                          |
+| `orderly: command not found`               | Add `~/.local/bin` to `PATH`, or use `npx @orderly.network/cli`          |
+
+## Related
+
+- [AI agents overview](/ai-agents/overview)
+- [Orderly Trading MCP](/ai-agents/trading-mcp)
+- [Agent skills](/ai-agents/skills)
+- [CLI releases](https://github.com/OrderlyNetwork/cli/releases/latest)

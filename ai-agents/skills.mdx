@@ -1,0 +1,121 @@
+---
+title: "Agent skills"
+description: "Install Orderly agent skills for onboarding, SDK development, and Builders Marketplace plugin workflows."
+---
+
+Agent skills are procedural playbooks. They tell an agent which Orderly tools to use, in what
+order, and which actions need confirmation. They complement the MCP servers and the CLI: the MCP
+provides reference data, the CLI performs operations, and a skill supplies the workflow.
+
+Orderly publishes two separate skill catalogs for two different jobs.
+
+## Which catalog do you need?
+
+| Task                                                                            | Catalog                                                                             | Skills                                                                                         |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Operate an Orderly account, trade from the terminal, or understand the platform | [`OrderlyNetwork/skills`](https://github.com/OrderlyNetwork/skills)                 | `orderly-onboarding`, `orderly-sdk`                                                            |
+| Build or publish a Builders Marketplace plugin                                  | [`OrderlyNetwork/orderly-skills`](https://github.com/OrderlyNetwork/orderly-skills) | `orderly-plugin-create`, `orderly-plugin-write`, `orderly-plugin-add`, `orderly-plugin-submit` |
+
+The plugin catalog is also installed by `orderly-devkit skills install`. See the
+[skills-first workflow](/build-on-omnichain/builder-marketplace/skills-first) for the plugin
+lifecycle.
+
+## General Orderly skills
+
+The general catalog contains two skills:
+
+| Skill                | Use it for                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `orderly-onboarding` | **Start here.** Platform overview, agent surfaces (CLI/MCP/skills), testnet quickstart, account setup, command map, safety rules, broker IDs, chains, and token reference |
+| `orderly-sdk`        | Build a DEX or trading UI: template-first setup, packages and providers, wallet connection, hooks, theming, and debugging                                                 |
+
+### Install
+
+```bash
+# All skills, globally
+npx skills add OrderlyNetwork/skills --all --agent '*' -g
+
+# All skills, project-local
+npx skills add OrderlyNetwork/skills --all
+
+# Only the onboarding skill
+npx skills add OrderlyNetwork/skills --skill orderly-onboarding -g
+
+# Both named skills
+npx skills add OrderlyNetwork/skills --skill orderly-onboarding --skill orderly-sdk
+```
+
+List the catalog before installing:
+
+```bash
+npx skills add OrderlyNetwork/skills --list
+```
+
+Target a specific agent with `--agent`:
+
+```bash
+npx skills add OrderlyNetwork/skills --all --agent claude-code -g
+npx skills add OrderlyNetwork/skills --all --agent cursor -g
+npx skills add OrderlyNetwork/skills --all --agent opencode -g
+npx skills add OrderlyNetwork/skills --all --agent vscode -g
+npx skills add OrderlyNetwork/skills --all --agent codex -g
+```
+
+Global installs live in the agent's user-level skills directory. Local installs create a
+project-level directory and can be committed with the repository. Distribution is git-based:
+`npx skills update` picks up the latest commit.
+
+The onboarding skill is also readable directly:
+[`skills/orderly-onboarding/SKILL.md`](https://raw.githubusercontent.com/OrderlyNetwork/skills/master/skills/orderly-onboarding/SKILL.md).
+
+## Plugin skills
+
+Plugin skills are for Builders Marketplace work. `orderly-devkit skills install` installs four
+skills by default:
+
+| Skill                   | Purpose                                                                     |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `orderly-plugin-create` | Scaffold a plugin with `orderly-devkit create plugin`                       |
+| `orderly-plugin-write`  | Implement interceptors, hooks, lifecycle, and SDK usage                     |
+| `orderly-plugin-add`    | Wire the plugin into a DEX host through `OrderlyAppProvider`                |
+| `orderly-plugin-submit` | Prepare `usagePrompt`, manifest, and README, then submit to the Marketplace |
+
+```bash
+pnpm add -g @orderly.network/devkit
+orderly-devkit skills install
+orderly-devkit skills install --list
+orderly-devkit skills install --agent cursor
+```
+
+The full flow, including the plugin Docs MCP, is in
+[Skills-first workflow](/build-on-omnichain/builder-marketplace/skills-first).
+
+## Recommended combinations
+
+| Goal                               | Install                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------ |
+| Understand Orderly and use the CLI | `orderly-onboarding` + [Orderly MCP server](/ai-agents/orderly-mcp)                  |
+| Build a DEX frontend               | `orderly-onboarding` + `orderly-sdk` + Orderly MCP                                   |
+| Trade from an MCP client           | [Trading MCP](/ai-agents/trading-mcp) + `orderly-onboarding`                         |
+| Publish a plugin                   | [Plugin skills](/build-on-omnichain/builder-marketplace/skills-first) + SDK Docs MCP |
+| Debug an integration               | Orderly MCP first, then the relevant skill for the workflow                          |
+
+## Skills vs. MCP vs. CLI
+
+| Surface | What it is                                                | When it wins                                            |
+| ------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| Skill   | Instructions and guardrails loaded into the agent context | The agent needs a procedure, defaults, or safety rules  |
+| MCP     | Tools that return reference data or perform operations    | The agent needs a lookup or a typed tool call           |
+| CLI     | A binary that executes commands and owns signing          | The agent needs deterministic execution, scripts, or CI |
+
+A skill is not a tool. Installing a skill does not give the agent network access, a key, or an
+account. Pair it with the MCP or CLI for the actual work.
+
+## Related
+
+- [AI agents overview](/ai-agents/overview)
+- [Orderly MCP server](/ai-agents/orderly-mcp)
+- [Orderly Trading MCP](/ai-agents/trading-mcp)
+- [Agent CLI](/ai-agents/agent-cli)
+- [General skills source](https://github.com/OrderlyNetwork/skills)
+- [Plugin skills source](https://github.com/OrderlyNetwork/orderly-skills)

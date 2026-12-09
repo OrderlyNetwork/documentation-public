@@ -1,0 +1,261 @@
+---
+title: "Orderly Trading MCP"
+description: "Install and configure the MCP server that gives AI clients live Orderly account and trading access through the orderly CLI."
+---
+
+The Orderly Trading MCP connects an MCP client to a live Orderly account. It is a schema-driven
+adapter around the [`orderly` CLI](/ai-agents/agent-cli): the MCP discovers the CLI command surface,
+validates arguments, and runs the CLI as a subprocess.
+
+```text
+MCP client  ⇄  stdio  ⇄  orderly-trading-mcp  ⇄  orderly CLI  ⇄  Orderly API
+                                                   ↳ OS keychain
+```
+
+The MCP process never sees private keys and never signs anything. Keys live in the OS keychain, and
+signing happens inside the CLI.
+
+<Warning>
+  This server can mutate account state. Use testnet first, keep read-only mode on while exploring,
+  and require explicit confirmation before mainnet orders, withdrawals, leverage changes, or key
+  operations.
+</Warning>
+
+## Before you install
+
+- **Node.js 20 or newer.**
+- **An Orderly account.** A fresh wallet takes three tool calls: `wallet_create` → `wallet_register`
+  → `wallet_add_key`.
+- **No separate CLI install.** The package bundles a pinned `orderly` binary as an npm platform
+  dependency. `ORDERLY_BIN` can point at an external CLI (v2.0.1 or newer) instead.
+
+## Install
+
+```bash
+npm install -g @orderly.network/trading-mcp
+orderly-trading-mcp doctor
+```
+
+`doctor` prints the selected binary and whether it is bundled, the effective profile and network,
+and the accounts visible in the keychain.
+
+To import an existing wallet or API key, run the interactive setup in a terminal:
+
+```bash
+orderly-trading-mcp setup
+```
+
+`setup` needs a TTY. Wallet import and export are intentionally not exposed as MCP tools.
+
+## Client configuration
+
+The bundled CLI is resolved from the package's own dependencies, so the minimal configuration needs
+no environment variables.
+
+<CodeGroup>
+```jsonc Claude Code / Cursor
+{
+  "mcpServers": {
+    "orderly-trading": {
+      "command": "npx",
+      "args": ["-y", "@orderly.network/trading-mcp"]
+    }
+  }
+}
+```
+
+```jsonc VS Code
+{
+  "servers": {
+    "orderly-trading": {
+      "command": "npx",
+      "args": ["-y", "@orderly.network/trading-mcp"]
+    }
+  }
+}
+```
+
+```toml Codex
+[mcp_servers.orderly-trading]
+command = "npx"
+args = ["-y", "@orderly.network/trading-mcp"]
+```
+
+```jsonc OpenCode
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "orderly-trading": {
+        "type": "local",
+        "command": ["npx", "-y", "@orderly.network/trading-mcp"],
+        "environment": {
+          "ORDERLY_MCP_TIMEOUT_MS": "180000"
+        },
+        "timeout": {
+          "execution": 190000
+        }
+      }
+    }
+  }
+}
+```
+
+</CodeGroup>
+
+If the keychain has multiple accounts, set `ORDERLY_MCP_ACCOUNT` to the account ID that should be
+the default.
+
+## Core tools
+
+The default `core` profile registers these tools:
+
+| Tool               | Kind  | Purpose                                                     |
+| ------------------ | ----- | ----------------------------------------------------------- |
+| `auth_list`        | read  | Stored accounts (public IDs only)                           |
+| `wallet_create`    | write | Generate a wallet; the key stays in the keychain            |
+| `wallet_register`  | write | Register the account under a broker ID                      |
+| `wallet_add_key`   | write | Issue a read/trading API key                                |
+| `account_balance`  | read  | Token holdings                                              |
+| `positions_list`   | read  | Positions, account value, and margin                        |
+| `order_list`       | read  | Working orders                                              |
+| `market_price`     | read  | Mark/index price and 24h stats                              |
+| `market_orderbook` | read  | Depth and best bid/ask                                      |
+| `kline`            | read  | Candles                                                     |
+| `order_place`      | write | Place a perpetual order                                     |
+| `order_cancel`     | write | Cancel one order                                            |
+| `order_cancel_all` | write | Cancel all orders                                           |
+| `positions_close`  | write | Reduce-only market close                                    |
+| `leverage_get`     | read  | Read current leverage                                       |
+| `leverage_set`     | write | Change leverage                                             |
+| `orderly_commands` | meta  | Query the CLI command surface                               |
+| `orderly_read`     | meta  | Run a read-only CLI command                                 |
+| `orderly_run`      | meta  | Run an allowed CLI command                                  |
+| `orderly_status`   | meta  | CLI discovery, schema source, and configuration diagnostics |
+
+Use `orderly_read` for reads that are not exposed as dedicated tools. It applies the same policy,
+rejects mutating commands, and is annotated read-only. `orderly_run` can mutate and may trigger an
+extra client confirmation; it is the escape hatch for commands outside the dedicated surface.
+
+## Profiles
+
+`ORDERLY_MCP_PROFILE` selects the dedicated tool surface. The escape hatch still reaches every
+allowed command unless `ORDERLY_MCP_STRICT_PROFILE=1` is set.
+
+| Profile          | Tools | What it adds                                                         |
+| ---------------- | ----- | -------------------------------------------------------------------- |
+| `core` (default) | 20    | Onboarding, balances, positions, orders, basic market data, leverage |
+| `predict`        | 26    | All six Orderly Predict tools, including `predict_round`             |
+| `algo`           | 23    | `algo_order_place`, `algo_order_cancel`, `algo_order_list`           |
+| `all`            | 72    | Every reviewed read command and allowed trading mutation             |
+| `full`           | 75    | `all` plus `withdraw`, `faucet_usdc`, and `faucet_account`           |
+
+Everything else — batch orders, trades, funding, history, symbols, fee tiers, Predict — is
+reachable through the escape hatch:
+
+```text
+orderly_commands({ query: "algo" })
+orderly_run({
+  command: "algo-order-place",
+  args: {
+    symbol: "PERP_ETH_USDC",
+    side: "SELL",
+    algo_type: "TP_SL",
+    quantity: 0.01,
+    tp_trigger_price: 2500,
+    account: "0x..."
+  }
+})
+```
+
+## Safety model
+
+| Control                        | Effect                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| Keychain isolation             | Keys never enter the MCP; the CLI signs in its own process                       |
+| Mutation allowlist             | Only reviewed trading commands can mutate; unknown mutating commands fail closed |
+| Read allowlist                 | New read commands stay hidden until reviewed                                     |
+| `ORDERLY_MCP_READ_ONLY=1`      | Disables every mutation                                                          |
+| `ORDERLY_MCP_ALLOW_MAINNET=0`  | Blocks mainnet mutations; testnet still works                                    |
+| `ORDERLY_MCP_STRICT_PROFILE=1` | Restricts `orderly_run` to the selected profile                                  |
+| Dry run                        | Mutating tools expose `dry_run` where the CLI supports `--dry-run`               |
+| No shell                       | The CLI is spawned with an argv array, so account IDs cannot inject shell syntax |
+| Serialized mutations           | Parallel tool calls cannot double-submit                                         |
+| No automatic retries           | A failed mutation is returned to the model, not retried                          |
+
+Secret-bearing commands are blocked in every profile: `auth-export-key`, `wallet-import`,
+`auth-import`, `wallet-remove`, `wallet-logout`, `wallet-revoke-key`, `auth-logout`,
+`auth-cleanup`, and `broker-create`. Onboarding a new wallet is allowed because the key is
+generated inside the CLI process; `wallet-add-key` scope is clamped to `read,trading`, and `asset`
+scope (withdrawals) is rejected.
+
+## Environment variables
+
+| Variable                          | Default    | Effect                                                                       |
+| --------------------------------- | ---------- | ---------------------------------------------------------------------------- |
+| `ORDERLY_BIN`                     | bundled    | Use an external CLI binary; must be v2.0.1+                                  |
+| `ORDERLY_MCP_BUNDLED_SCHEMA`      | on         | Set `0` to restore fail-closed one-tool mode when no compatible CLI is found |
+| `ORDERLY_MCP_PROFILE`             | `core`     | Tool surface                                                                 |
+| `ORDERLY_MCP_READ_ONLY`           | off        | Set `1` to disable every mutation                                            |
+| `ORDERLY_MCP_NETWORK`             | CLI config | Default network override                                                     |
+| `ORDERLY_MCP_ACCOUNT`             | auto       | Default account ID when a call omits `account`                               |
+| `ORDERLY_MCP_ALLOW_MAINNET`       | `true`     | Set `0` to block mainnet mutations                                           |
+| `ORDERLY_MCP_ALLOW_UNKNOWN_READS` | off        | Set `1` to expose unreviewed read commands                                   |
+| `ORDERLY_MCP_STRICT_PROFILE`      | off        | Set `1` to restrict `orderly_run` to the profile                             |
+| `ORDERLY_MCP_TIMEOUT_MS`          | `30000`    | Per-call timeout                                                             |
+| `ORDERLY_MCP_MAX_OUTPUT`          | `65536`    | Max characters returned per call                                             |
+| `ORDERLY_MCP_DEBUG`               | off        | Log argv and timing to stderr                                                |
+
+`faucet_account --wait` can take up to 120 seconds. Raise `ORDERLY_MCP_TIMEOUT_MS` (for example to
+`180000`) before using it.
+
+## Resources
+
+The server exposes four resources:
+
+- `orderly://schema` — the reviewed CLI command schema
+- `orderly://accounts` — accounts visible in the keychain
+- `orderly://config` — effective network, profile, and limits
+- `orderly://guide` — usage guidance for the current tool surface
+
+## A safe first session
+
+1. Call `orderly_status` to confirm the binary, profile, network, and account.
+2. Call `auth_list` to see available accounts.
+3. For a fresh testnet wallet, use `wallet_create` → `wallet_register` → `wallet_add_key`, then
+   fund it with `faucet_usdc`.
+4. Read `account_balance` and `positions_list`.
+5. Preview an order with `order_place` and `dry_run: true`; review the request with the user.
+6. Execute only after explicit approval.
+
+## Troubleshooting
+
+| Symptom                  | Fix                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| No usable binary         | Install without `--no-optional`, or set `ORDERLY_BIN` to a v2.0.1+ CLI       |
+| Multiple accounts        | Pass `account` or set `ORDERLY_MCP_ACCOUNT`                                  |
+| `401`                    | API key not registered or wrong network; run `wallet_add_key`                |
+| `403`                    | Signature invalid or expired; check the system clock                         |
+| Timeout on faucet        | Raise `ORDERLY_MCP_TIMEOUT_MS` to `180000`                                   |
+| Predict minimum error    | Increase shares to meet the round minimum, or read the binary position first |
+| Mainnet mutation blocked | Check `ORDERLY_MCP_ALLOW_MAINNET` and the effective network                  |
+
+Exit codes from the CLI are mapped to hints: `2` usage, `3` auth, `4` trading rejection, and `5`
+transient. Batch commands that return per-row failures are reported as errors with the failed
+count.
+
+## Limits
+
+- **stdio only.** There is no HTTP transport. Exposing a trading server over the network needs its
+  own authentication and threat model.
+- **No wallet import or export.** Use `orderly-trading-mcp setup` in a terminal.
+- **No automatic CLI download.** The binary is an npm platform dependency resolved at install time.
+- **No version drift.** The bundled schema, platform packages, and CLI pin are checked together at
+  release time.
+
+## Related
+
+- [AI agents overview](/ai-agents/overview)
+- [Agent CLI](/ai-agents/agent-cli)
+- [Orderly MCP server](/ai-agents/orderly-mcp)
+- [Trading MCP source](https://github.com/OrderlyNetwork/trading-mcp)
