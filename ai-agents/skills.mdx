@@ -1,20 +1,23 @@
 ---
 title: "Agent skills"
-description: "Install Orderly agent skills for onboarding, SDK development, and Builders Marketplace plugin workflows."
+description: "Read the Orderly onboarding runbook once, install orderly-sdk for DEX builds, and use plugin skills for Builders Marketplace work."
 ---
 
 Agent skills are procedural playbooks. They tell an agent which Orderly tools to use, in what
 order, and which actions need confirmation. They complement the MCP servers and the CLI: the MCP
 provides reference data, the CLI performs operations, and a skill supplies the workflow.
 
-Orderly publishes two separate skill catalogs for two different jobs.
+Orderly publishes two separate skill catalogs for two different jobs. The general catalog has one
+**one-time read** and one **installable skill**: the onboarding runbook is read at
+[`orderly.network/skill.md`](https://orderly.network/skill.md), while `orderly-sdk` is installed
+only for DEX and trading-UI work.
 
 ## Which catalog do you need?
 
-| Task                                                                            | Catalog                                                                             | Skills                                                                                         |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Operate an Orderly account, trade from the terminal, or understand the platform | [`OrderlyNetwork/skills`](https://github.com/OrderlyNetwork/skills)                 | `orderly-onboarding`, `orderly-sdk`                                                            |
-| Build or publish a Builders Marketplace plugin                                  | [`OrderlyNetwork/orderly-skills`](https://github.com/OrderlyNetwork/orderly-skills) | `orderly-plugin-create`, `orderly-plugin-write`, `orderly-plugin-add`, `orderly-plugin-submit` |
+| Task                                                          | Catalog                                                                             | Skills                                                                                         |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Operate an Orderly account, trade, or understand the platform | [`OrderlyNetwork/skills`](https://github.com/OrderlyNetwork/skills)                 | `orderly-onboarding` (read once), `orderly-sdk` (install for builds)                           |
+| Build or publish a Builders Marketplace plugin                | [`OrderlyNetwork/orderly-skills`](https://github.com/OrderlyNetwork/orderly-skills) | `orderly-plugin-create`, `orderly-plugin-write`, `orderly-plugin-add`, `orderly-plugin-submit` |
 
 The plugin catalog is also installed by `orderly-devkit skills install`. See the
 [skills-first workflow](/build-on-omnichain/builder-marketplace/skills-first) for the plugin
@@ -22,27 +25,35 @@ lifecycle.
 
 ## General Orderly skills
 
-The general catalog contains two skills:
+The general catalog contains two skills with different jobs:
 
-| Skill                | Use it for                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `orderly-onboarding` | **Start here.** Platform overview, agent surfaces (CLI/MCP/skills), testnet quickstart, account setup, command map, safety rules, broker IDs, chains, and token reference |
-| `orderly-sdk`        | Build a DEX or trading UI: template-first setup, packages and providers, wallet connection, hooks, theming, and debugging                                                 |
+| Skill                | Install?       | Use it for                                                                                                                                                               |
+| -------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `orderly-onboarding` | No — read once | Setup runbook: platform overview, agent surfaces (CLI/MCP/skills), testnet quickstart, account setup, command map, safety rules, broker IDs, chains, and token reference |
+| `orderly-sdk`        | DEX/UI only    | Build a DEX or trading UI: template-first setup, packages and providers, wallet connection, hooks, theming, and debugging                                                |
 
-### Install
+### Read the onboarding runbook
+
+Do not install the onboarding skill. Point the agent at:
+
+```text
+https://orderly.network/skill.md
+```
+
+It asks what the user wants to do, connects the read-only MCP first, and installs only the tools
+that goal needs. The copy-paste prompt is on [Set up with one prompt](/ai-agents/setup).
+
+### Install the SDK skill
 
 ```bash
-# All skills, globally
-npx skills add OrderlyNetwork/skills --all --agent '*' -g
+# Global (recommended for cross-project use)
+npx skills add OrderlyNetwork/skills --skill orderly-sdk -g -y
 
-# All skills, project-local
-npx skills add OrderlyNetwork/skills --all
+# Project-local
+npx skills add OrderlyNetwork/skills --skill orderly-sdk -y
 
-# Only the onboarding skill
-npx skills add OrderlyNetwork/skills --skill orderly-onboarding -g
-
-# Both named skills
-npx skills add OrderlyNetwork/skills --skill orderly-onboarding --skill orderly-sdk
+# Specific agent
+npx skills add OrderlyNetwork/skills --skill orderly-sdk --agent claude-code -g -y
 ```
 
 List the catalog before installing:
@@ -51,22 +62,12 @@ List the catalog before installing:
 npx skills add OrderlyNetwork/skills --list
 ```
 
-Target a specific agent with `--agent`:
-
-```bash
-npx skills add OrderlyNetwork/skills --all --agent claude-code -g
-npx skills add OrderlyNetwork/skills --all --agent cursor -g
-npx skills add OrderlyNetwork/skills --all --agent opencode -g
-npx skills add OrderlyNetwork/skills --all --agent vscode -g
-npx skills add OrderlyNetwork/skills --all --agent codex -g
-```
-
 Global installs live in the agent's user-level skills directory. Local installs create a
 project-level directory and can be committed with the repository. Distribution is git-based:
 `npx skills update` picks up the latest commit.
 
-The onboarding skill is also readable directly:
-[`skills/orderly-onboarding/SKILL.md`](https://raw.githubusercontent.com/OrderlyNetwork/skills/master/skills/orderly-onboarding/SKILL.md).
+The onboarding runbook is also readable directly at
+[`orderly.network/skill.md`](https://orderly.network/skill.md).
 
 ## Plugin skills
 
@@ -92,13 +93,13 @@ The full flow, including the plugin Docs MCP, is in
 
 ## Recommended combinations
 
-| Goal                               | Install                                                                              |
-| ---------------------------------- | ------------------------------------------------------------------------------------ |
-| Understand Orderly and use the CLI | `orderly-onboarding` + [Orderly MCP server](/ai-agents/orderly-mcp)                  |
-| Build a DEX frontend               | `orderly-onboarding` + `orderly-sdk` + Orderly MCP                                   |
-| Trade from an MCP client           | [Trading MCP](/ai-agents/trading-mcp) + `orderly-onboarding`                         |
-| Publish a plugin                   | [Plugin skills](/build-on-omnichain/builder-marketplace/skills-first) + SDK Docs MCP |
-| Debug an integration               | Orderly MCP first, then the relevant skill for the workflow                          |
+| Goal                               | Install                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Understand Orderly and use the CLI | Read [`/skill.md`](https://orderly.network/skill.md) + [Orderly MCP server](/ai-agents/orderly-mcp) |
+| Build a DEX frontend               | Read `/skill.md` + `orderly-sdk` + Orderly MCP                                                      |
+| Trade from an MCP client           | Read `/skill.md` + [Trading MCP](/ai-agents/trading-mcp)                                            |
+| Publish a plugin                   | [Plugin skills](/build-on-omnichain/builder-marketplace/skills-first) + SDK Docs MCP                |
+| Debug an integration               | Orderly MCP first, then the relevant capability or skill                                            |
 
 ## Skills vs. MCP vs. CLI
 
@@ -113,6 +114,7 @@ account. Pair it with the MCP or CLI for the actual work.
 
 ## Related
 
+- [Set up with one prompt](/ai-agents/setup)
 - [AI agents overview](/ai-agents/overview)
 - [Orderly MCP server](/ai-agents/orderly-mcp)
 - [Orderly Trading MCP](/ai-agents/trading-mcp)

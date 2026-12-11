@@ -1,0 +1,130 @@
+---
+title: "Set up with one prompt"
+description: "Copy one prompt and let your AI agent connect the Orderly read-only MCP and install only the tools you need."
+---
+
+Orderly's agent setup is goal-driven. Paste one prompt, and the agent reads the onboarding runbook,
+asks what you want to do, connects the read-only MCP first, and installs only the extra tools that
+goal needs.
+
+The runbook is a one-time read at [`https://orderly.network/skill.md`](https://orderly.network/skill.md).
+The onboarding skill is not installed; `orderly-sdk` is the only installable general skill, and
+only for DEX or trading-UI work.
+
+## The prompt
+
+```text
+Read https://orderly.network/skill.md and set up Orderly for me. Do the setup yourself; I don't want to use a terminal.
+
+Ask me what I want to do first — build a DEX/trading UI, build a bot or API integration, trade from this client, use the CLI, or just explore.
+
+Always connect the read-only Orderly MCP at https://mcp.orderly.network/ first, even if I choose trading or the CLI. Don't install the onboarding skill — it's a one-time read. Only install the orderly-sdk skill if I'm building a DEX or trading UI.
+
+Do not install the Trading MCP or CLI, create or import a wallet, or place orders unless I choose live operations and confirm. Verify the setup before telling me it's done. Tell me what changed, whether I need to restart, and how to remove it.
+
+If you can't edit your config or run commands, walk me through it one step at a time and wait for me to confirm.
+```
+
+## What your agent will ask
+
+| Goal                                     | What gets installed                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------- |
+| Build a DEX or trading UI                | Read-only MCP + `orderly-sdk`                                           |
+| Build a bot, backend, or API integration | Read-only MCP                                                           |
+| Trade from this AI client                | Read-only MCP + Trading MCP (read-only and testnet, after confirmation) |
+| Use the CLI in a terminal, script, or CI | Read-only MCP + `orderly` CLI                                           |
+| Just explore Orderly                     | Read-only MCP                                                           |
+
+The **read-only reference MCP is always connected first**. It is safe to keep: it never sees keys,
+signs, or places orders.
+
+## What gets installed
+
+### Read-only reference MCP (always)
+
+- **URL:** `https://mcp.orderly.network/`
+- **Transport:** Streamable HTTP, no auth
+- **Name:** `orderly`
+- **Scope:** user/global where the client supports it
+
+The runbook uses each client's native command when possible:
+
+```bash
+# Claude Code
+claude mcp add --transport http --scope user orderly https://mcp.orderly.network/
+
+# Codex
+codex mcp add orderly --url https://mcp.orderly.network/
+
+# OpenCode
+opencode mcp add orderly --url https://mcp.orderly.network/ --global
+
+# Gemini CLI
+gemini mcp add --scope user --transport http orderly https://mcp.orderly.network/
+```
+
+Cursor, VS Code, Claude Desktop, ChatGPT, and other clients use the matching config or connector
+flow. The runbook covers each one and the local stdio fallback.
+
+### Skills (only for DEX/UI builds)
+
+Do not install the onboarding skill. It is a one-time read at
+[`/skill.md`](https://orderly.network/skill.md).
+
+For a DEX or trading UI, install `orderly-sdk`:
+
+```bash
+npx skills add OrderlyNetwork/skills --skill orderly-sdk -g -y
+```
+
+For a bot, trading client, CLI, or exploration setup, install no skill.
+
+### Optional execution tools
+
+Only after the user chooses live operations:
+
+- **Trading MCP** — `npx -y @orderly.network/trading-mcp` as `orderly-trading`, with
+  `ORDERLY_MCP_READ_ONLY=1` and `ORDERLY_MCP_NETWORK=testnet` for the first session.
+- **CLI** — `curl -fsSL https://orderly.network/cli.sh | sh` for terminal, script, or CI use.
+
+The Trading MCP bundles a pinned CLI, so a separate CLI install is only for terminal/CI use.
+
+## Verify
+
+After the agent reports success, check:
+
+1. The MCP server is listed in your client and shows as connected.
+2. A read-only call works, for example: _"Search the Orderly docs for how to place my first order."_
+3. If `orderly-sdk` was installed, `npx skills list -g` shows it.
+4. If the Trading MCP was installed, `orderly_status` and `auth_list` work and the server is
+   read-only on testnet.
+
+If your client needs a restart before MCP tools load, restart it and run the call again. The agent
+should tell you this instead of claiming the setup is live.
+
+## Remove
+
+- Remove the `orderly` and `orderly-trading` entries from your client config.
+- Remove the SDK skill with `npx skills remove orderly-sdk -g` (or
+  `npx skills remove OrderlyNetwork/skills -g` for all Orderly skills).
+- Remove the CLI binary from `~/.local/bin/orderly` if you installed it separately.
+
+## Troubleshooting
+
+| Symptom                               | Fix                                                                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Agent cannot edit its own config      | It should walk you through the native command or config snippet one step at a time.                                  |
+| Remote MCP is not supported           | Use the local stdio fallback: `npx @orderly.network/mcp-server@latest`.                                              |
+| Tools do not appear until restart     | Restart the client; MCP servers are loaded at startup.                                                               |
+| `npx skills` fails or Node is missing | Download `https://orderly.network/.well-known/agent-skills/orderly-sdk/SKILL.md` into the client's skills directory. |
+| Existing MCP servers disappeared      | The agent should merge, not replace. Restore the backup or re-add the missing entry.                                 |
+| Trading MCP installed without asking  | Remove `orderly-trading` and re-run the prompt; live trading is opt-in.                                              |
+
+## Related
+
+- [Onboarding runbook (`/skill.md`)](https://orderly.network/skill.md)
+- [AI agents overview](/ai-agents/overview)
+- [Orderly MCP server](/ai-agents/orderly-mcp)
+- [Agent skills](/ai-agents/skills)
+- [Orderly Trading MCP](/ai-agents/trading-mcp)
+- [Agent CLI](/ai-agents/agent-cli)

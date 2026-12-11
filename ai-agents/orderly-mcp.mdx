@@ -20,23 +20,41 @@ read-only: it never reads account keys, signs a request, or places an order.
 ## Connect the hosted server
 
 Use the hosted endpoint when your client supports remote MCP servers. There is nothing to install
-and no authentication step.
+and no authentication step. Prefer the client's native command:
+
+```bash
+# Claude Code
+claude mcp add --transport http --scope user orderly https://mcp.orderly.network/
+
+# Codex
+codex mcp add orderly --url https://mcp.orderly.network/
+
+# OpenCode
+opencode mcp add orderly --url https://mcp.orderly.network/ --global
+
+# Gemini CLI
+gemini mcp add --scope user --transport http orderly https://mcp.orderly.network/
+```
+
+For clients without a native command, merge this into the existing config:
 
 <CodeGroup>
 ```jsonc Claude Code / Cursor
 {
   "mcpServers": {
     "orderly": {
+      "type": "http",
       "url": "https://mcp.orderly.network/"
     }
   }
 }
 ```
 
-```jsonc VS Code
+```jsonc VS Code / Copilot
 {
-  "servers": {
+  "mcpServers": {
     "orderly": {
+      "type": "http",
       "url": "https://mcp.orderly.network/"
     }
   }
@@ -63,22 +81,45 @@ url = "https://mcp.orderly.network/"
 }
 ```
 
+```jsonc Gemini CLI
+{
+  "mcpServers": {
+    "orderly": {
+      "httpUrl": "https://mcp.orderly.network/"
+    }
+  }
+}
+```
+
 </CodeGroup>
 
-For OpenCode, `opencode mcp add orderly --global --url https://mcp.orderly.network/` writes the
-same entry.
+VS Code / Copilot can also add it from the Command Palette: **MCP: Add Server** → **HTTP** →
+`https://mcp.orderly.network/`. The current Copilot harness reads `~/.copilot/mcp-config.json`
+(or `$COPILOT_HOME/mcp-config.json`) and workspace `.mcp.json`; both use `mcpServers`. Do not use
+`.vscode/mcp.json`, which is the deprecated Local format.
 
-## Install locally
+## Configure automatically
+
+`npx @orderly.network/mcp-server init` configures the hosted server in user/global scope by
+default. It merges into existing config and prints the next step. If a client's native CLI is not
+installed, it prints the exact command and snippet instead of editing the config.
+
+```bash
+npx @orderly.network/mcp-server init --client <client> --yes
+```
+
+Supported clients: `claude`, `cursor`, `vscode`, `codex`, `opencode`, and `gemini`. Use
+`--scope project` for a project-local config, `--dry-run` to preview, `--json` for a
+machine-readable result, or `--transport stdio` for the local fallback.
+
+## Local stdio fallback
 
 Use a local install when your client does not support remote MCP, or when you want the server
 pinned as a project dependency.
 
 ```bash
-npx @orderly.network/mcp-server init --client <client>
+npx @orderly.network/mcp-server init --client <client> --transport stdio --yes
 ```
-
-Supported clients: `claude`, `cursor`, `vscode`, `codex`, and `opencode`. The command writes the
-client config and prints the next step.
 
 <CodeGroup>
 ```json Claude Code / Cursor
@@ -92,10 +133,11 @@ client config and prints the next step.
 }
 ```
 
-```json VS Code
+```json VS Code / Copilot
 {
-  "servers": {
+  "mcpServers": {
     "orderly": {
+      "type": "stdio",
       "command": "npx",
       "args": ["@orderly.network/mcp-server@latest"]
     }
@@ -118,6 +160,17 @@ args = ["@orderly.network/mcp-server@latest"]
         "type": "local",
         "command": ["npx", "@orderly.network/mcp-server@latest"]
       }
+    }
+  }
+}
+```
+
+```jsonc Gemini CLI
+{
+  "mcpServers": {
+    "orderly": {
+      "command": "npx",
+      "args": ["@orderly.network/mcp-server@latest"]
     }
   }
 }

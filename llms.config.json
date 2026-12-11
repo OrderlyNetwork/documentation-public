@@ -12,13 +12,15 @@
   "agentIntro": [
     "## For AI agents",
     "",
-    "Orderly exposes four surfaces. Pick by task:",
+    "Start with the goal-driven setup prompt on the \"Set up with one prompt\" page. It tells the agent to read the onboarding runbook at https://orderly.network/skill.md, ask the user what they want to do, and install only what that goal needs.",
     "",
-    "- **Reference** — the hosted Orderly MCP at `https://mcp.orderly.network` (Streamable HTTP, no auth, no install) serves docs, REST/WebSocket details, SDK symbols, contract addresses, workflows, Orderly One, Strategy Vault, and Public Info API data. Local alternative: `npx @orderly.network/mcp-server init --client <client>`.",
-    "- **Live trading (MCP)** — `@orderly.network/trading-mcp` wraps the `orderly` CLI over stdio. Keys stay in the OS keychain; profiles and a mutation allowlist control what the model can do.",
+    "The read-only reference MCP is always connected first. Orderly exposes four surfaces. Pick by task:",
+    "",
+    "- **Reference** — the hosted Orderly MCP at `https://mcp.orderly.network` (Streamable HTTP, no auth, no install) serves docs, REST/WebSocket details, SDK symbols, contract addresses, workflows, Orderly One, Strategy Vault, and Public Info API data. Local alternative: `npx @orderly.network/mcp-server init --client <client> --transport stdio`.",
+    "- **Live trading (MCP)** — `@orderly.network/trading-mcp` wraps the `orderly` CLI over stdio. Keys stay in the OS keychain; profiles and a mutation allowlist control what the model can do. Read-only/testnet first.",
     "- **Live trading (CLI)** — `orderly` is a static binary and npm package with JSON output, `orderly schema --json`, `--dry-run`, and stable exit codes. Install with `curl -fsSL https://orderly.network/cli.sh | sh` or `npm install -g @orderly.network/cli`.",
-    "- **Procedures** — install the onboarding and SDK skills with `npx skills add OrderlyNetwork/skills --all --agent '*' -g`. Plugin skills are a separate catalog: `OrderlyNetwork/orderly-skills`.",
-    "- **Onboarding skill** — start with https://raw.githubusercontent.com/OrderlyNetwork/skills/master/skills/orderly-onboarding/SKILL.md.",
+    "- **Skills** — `orderly-onboarding` is a one-time read; install `orderly-sdk` only for DEX/UI builds with `npx skills add OrderlyNetwork/skills --skill orderly-sdk -g -y`. Plugin skills are a separate catalog: `OrderlyNetwork/orderly-skills`.",
+    "- **Onboarding runbook** — https://orderly.network/skill.md.",
     "",
     "The AI & Agents section below links each surface in detail.",
     "",
@@ -39,6 +41,7 @@
     {
       "title": "AI & Agents",
       "routes": [
+        "ai-agents/setup",
         "ai-agents/overview",
         "ai-agents/agent-cli",
         "ai-agents/orderly-mcp",
@@ -185,6 +188,7 @@
   ],
   "canonicalPages": [
     "home",
+    "ai-agents/setup",
     "ai-agents/overview",
     "ai-agents/agent-cli",
     "ai-agents/orderly-mcp",

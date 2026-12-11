@@ -36,8 +36,21 @@ plugin-authoring companion documented under [SDK Docs MCP](/build-on-omnichain/b
 ## Recommended setup
 
 <Steps>
+  <Step title="Let your agent read the runbook">
+    Paste the [setup prompt](/ai-agents/setup) into your agent, or point it at the onboarding
+    runbook:
+
+    ```text
+    https://orderly.network/skill.md
+    ```
+
+    The runbook asks what you want to do, connects the read-only MCP first, and installs only the
+    tools that goal needs. It is a one-time read; do not install the onboarding skill.
+
+  </Step>
+
   <Step title="Connect the reference MCP">
-    Point your client at the hosted endpoint. There is nothing to install and no auth:
+    Every setup connects the hosted endpoint. There is nothing to install and no auth:
 
     ```json
     {
@@ -49,27 +62,27 @@ plugin-authoring companion documented under [SDK Docs MCP](/build-on-omnichain/b
     }
     ```
 
-    See [Orderly MCP server](/ai-agents/orderly-mcp) for local installs and client-specific configs.
+    See [Orderly MCP server](/ai-agents/orderly-mcp) for client-specific commands and the local
+    stdio fallback.
 
   </Step>
 
-  <Step title="Install the skills">
-    Skills give the agent the procedures that the MCP cannot infer, such as when to use the CLI and
-    how to avoid unsafe operations:
+  <Step title="Install the SDK skill only for builds">
+    Install `orderly-sdk` when the agent is building a DEX or trading UI. Trading, CLI, bot, and
+    exploration setups do not need a skill install:
 
     ```bash
-    npx skills add OrderlyNetwork/skills --all --agent '*' -g
+    npx skills add OrderlyNetwork/skills --skill orderly-sdk -g -y
     ```
 
-    See [Agent skills](/ai-agents/skills) for the difference between the general and plugin skill
-    catalogs.
+    See [Agent skills](/ai-agents/skills) for the one-time read vs. installable skill policy.
 
   </Step>
 
 <Step title="Choose the execution path">
   Use the [Trading MCP](/ai-agents/trading-mcp) when the agent should trade from chat. Use the
   [CLI](/ai-agents/agent-cli) when the agent should run deterministic commands from a script,
-  container, or CI job.
+  container, or CI job. Both are opt-in and start on testnet.
 </Step>
 
   <Step title="Start on testnet">
@@ -105,6 +118,9 @@ If you are building an agent that reads documentation directly:
 ## Next steps
 
 <CardGroup cols={2}>
+  <Card title="Set up with one prompt" icon="wand-magic-sparkles" href="/ai-agents/setup">
+    Copy one prompt and let your agent install the read-only MCP and only the tools you need.
+  </Card>
   <Card title="Orderly MCP server" icon="server" href="/ai-agents/orderly-mcp">
     Reference tools, resources, hosted endpoint, and client setup.
   </Card>
@@ -115,6 +131,6 @@ If you are building an agent that reads documentation directly:
     Install `orderly`, use the schema and dry-run contract, and trade from the terminal.
   </Card>
   <Card title="Agent skills" icon="graduation-cap" href="/ai-agents/skills">
-    Install the onboarding and SDK playbooks, or the plugin authoring skills.
+    Read the onboarding runbook once, install `orderly-sdk` for builds, or use plugin skills.
   </Card>
 </CardGroup>

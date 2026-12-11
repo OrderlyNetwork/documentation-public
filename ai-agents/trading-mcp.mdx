@@ -21,6 +21,11 @@ signing happens inside the CLI.
   operations.
 </Warning>
 
+<Note>
+  This server is opt-in. The [setup prompt](/ai-agents/setup) installs it only when you choose live
+  operations, and starts it read-only on testnet.
+</Note>
+
 ## Before you install
 
 - **Node.js 20 or newer.**
@@ -30,6 +35,25 @@ signing happens inside the CLI.
   dependency. `ORDERLY_BIN` can point at an external CLI (v2.0.1 or newer) instead.
 
 ## Install
+
+Add the server directly with `npx` (recommended); no global install is required:
+
+```json
+{
+  "mcpServers": {
+    "orderly-trading": {
+      "command": "npx",
+      "args": ["-y", "@orderly.network/trading-mcp"],
+      "env": {
+        "ORDERLY_MCP_READ_ONLY": "1",
+        "ORDERLY_MCP_NETWORK": "testnet"
+      }
+    }
+  }
+}
+```
+
+For a terminal check, you can install it globally:
 
 ```bash
 npm install -g @orderly.network/trading-mcp
@@ -58,18 +82,27 @@ no environment variables.
   "mcpServers": {
     "orderly-trading": {
       "command": "npx",
-      "args": ["-y", "@orderly.network/trading-mcp"]
+      "args": ["-y", "@orderly.network/trading-mcp"],
+      "env": {
+        "ORDERLY_MCP_READ_ONLY": "1",
+        "ORDERLY_MCP_NETWORK": "testnet"
+      }
     }
   }
 }
 ```
 
-```jsonc VS Code
+```jsonc VS Code / Copilot
 {
-  "servers": {
+  "mcpServers": {
     "orderly-trading": {
+      "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@orderly.network/trading-mcp"]
+      "args": ["-y", "@orderly.network/trading-mcp"],
+      "env": {
+        "ORDERLY_MCP_READ_ONLY": "1",
+        "ORDERLY_MCP_NETWORK": "testnet"
+      }
     }
   }
 }
@@ -79,6 +112,10 @@ no environment variables.
 [mcp_servers.orderly-trading]
 command = "npx"
 args = ["-y", "@orderly.network/trading-mcp"]
+
+[mcp_servers.orderly-trading.env]
+ORDERLY_MCP_READ_ONLY = "1"
+ORDERLY_MCP_NETWORK = "testnet"
 ```
 
 ```jsonc OpenCode
@@ -90,11 +127,28 @@ args = ["-y", "@orderly.network/trading-mcp"]
         "type": "local",
         "command": ["npx", "-y", "@orderly.network/trading-mcp"],
         "environment": {
+          "ORDERLY_MCP_READ_ONLY": "1",
+          "ORDERLY_MCP_NETWORK": "testnet",
           "ORDERLY_MCP_TIMEOUT_MS": "180000"
         },
         "timeout": {
           "execution": 190000
         }
+      }
+    }
+  }
+}
+```
+
+```jsonc Gemini CLI
+{
+  "mcpServers": {
+    "orderly-trading": {
+      "command": "npx",
+      "args": ["-y", "@orderly.network/trading-mcp"],
+      "env": {
+        "ORDERLY_MCP_READ_ONLY": "1",
+        "ORDERLY_MCP_NETWORK": "testnet"
       }
     }
   }
