@@ -220,34 +220,35 @@ The live tools call keyless Orderly public endpoints — the EVM API at
 `api-evm.orderly.network`, the Dashboard Query Service at
 `orderly-dashboard-query-service.orderly.network`, and the Data API at
 `data-api.orderly.network` — and return real-time data. Identical calls are cached in memory
-(30 seconds for market and account data, 5 minutes for analytics and historical series), and
-every result carries a provenance footer with the source URL and fetch time.
+(30 seconds for live market data and current account state, 5 minutes for analytics and
+historical account data), and every result carries a provenance footer with the source URL and
+fetch time.
 
 **Market**
 
-| Tool                      | Purpose                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------- |
-| `get_markets`             | All active perpetual markets: 24h volume, price changes, and open interest   |
-| `get_market_detail`       | Single-symbol bundle: orderbook, recent trades, funding history, and candles |
-| `get_symbol_info`         | Leverage limits, tick/lot sizes, precision, and status for one symbol        |
-| `get_market_summary`      | Platform-wide snapshot: volume, open interest, trader counts, and fees       |
-| `get_funding_comparison`  | Funding rates on Orderly vs. other venues, with 1d/7d/30d averages           |
-| `get_recent_liquidations` | Recent liquidation events for one symbol, newest first                       |
-| `get_top_traders`         | Top addresses ranked by notional, volume, PnL, or trade count                |
-| `get_whale_context`       | Account state, open positions, and recent trades for one address             |
-| `get_platform_positions`  | Largest open positions platform-wide (liquidation-heatmap data)              |
-| `get_insurance_fund`      | Insurance fund balance, holdings, and status                                 |
+| Tool                      | Purpose                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `get_markets`             | All active perpetual markets: 24h volume, price changes, and open interest           |
+| `get_market_detail`       | Single-symbol bundle: orderbook, recent trades, funding history, and candles         |
+| `get_symbol_info`         | Leverage limits, tick/lot sizes, precision, and status for one symbol                |
+| `get_market_summary`      | Platform-wide snapshot: volume, open interest, trader counts, and fees               |
+| `get_funding_comparison`  | Funding rates on Orderly vs. other venues, with 1d/7d/30d averages                   |
+| `get_recent_liquidations` | Recent liquidation events for one symbol, newest first                               |
+| `get_top_traders`         | Top addresses ranked by notional, volume, PnL, or trade count                        |
+| `get_whale_context`       | Account state, open positions, and recent trades for one address                     |
+| `get_platform_positions`  | Largest open positions for one symbol across the platform (liquidation-heatmap data) |
+| `get_insurance_fund`      | Insurance fund balance, holdings, and status                                         |
 
 **Account**
 
-| Tool                | Purpose                                                                    |
-| ------------------- | -------------------------------------------------------------------------- |
-| `get_leaderboard`   | Daily realized PnL and volume leaderboard with filters and pagination      |
-| `get_positions`     | Largest open positions, filterable by account, broker, or symbol           |
-| `resolve_address`   | Map an EVM/Solana address or account ID to its broker/account pairs        |
-| `get_events`        | Historical trades, settlements, liquidations, and transfers (31-day range) |
-| `get_account_state` | Collateral, margin ratios, 24h PnL, and open positions for an address      |
-| `get_portfolio`     | Daily account-value time series with cumulative PnL (equity curve)         |
+| Tool                | Purpose                                                                          |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `get_leaderboard`   | Daily realized PnL and volume leaderboard with filters and pagination            |
+| `get_positions`     | Largest open positions, filterable by account, broker, or symbol                 |
+| `resolve_address`   | Map an EVM/Solana address or account ID to its broker/account pairs              |
+| `get_events`        | Historical trades, settlements, liquidations, ADLs, and transfers (31-day range) |
+| `get_account_state` | Collateral, margin ratios, 24h PnL, and open positions for an address            |
+| `get_portfolio`     | Daily account-value time series with cumulative PnL (equity curve)               |
 
 **Agent-native**
 

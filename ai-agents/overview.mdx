@@ -39,8 +39,9 @@ Agents running inside a browser can use Orderly's WebMCP surface directly on
 [dashboard.orderly.network](https://dashboard.orderly.network): the dashboard registers read-only
 tools for markets, funding, account lookups, and platform analytics with the page's
 `document.modelContext`, and publishes a crawlable manifest at
-[`/webmcp.json`](https://dashboard.orderly.network/webmcp.json). Chrome's Gemini discovers and
-calls these tools through the WebMCP origin trial. Both `mcp.orderly.network` and
+[`/webmcp.json`](https://dashboard.orderly.network/webmcp.json). Chrome runs an experimental
+WebMCP origin trial for page-registered tools (from Chrome 149), and Gemini in Chrome support has
+been announced but is not yet in the stable channel. Both `mcp.orderly.network` and
 `dashboard.orderly.network` also serve a `/.well-known/mcp` discovery document pointing at the
 hosted MCP endpoint.
 
