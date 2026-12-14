@@ -7,12 +7,12 @@ Orderly exposes four surfaces for AI agents. They solve different problems, and 
 
 ## Choose a surface
 
-| You need                                                               | Use                                           | Why                                                                                                                           |
-| ---------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Answers about Orderly docs, APIs, SDK symbols, contracts, or workflows | [Orderly MCP server](/ai-agents/orderly-mcp)  | Read-only reference data bundled with the MCP server. No keys, no auth, no install required when you use the hosted endpoint. |
-| Live account and trading operations from an MCP client                 | [Orderly Trading MCP](/ai-agents/trading-mcp) | Wraps the `orderly` CLI over stdio. Keys stay in the OS keychain and never enter the MCP process.                             |
-| Live operations from a script, CI job, or terminal                     | [Agent CLI (`orderly`)](/ai-agents/agent-cli) | Single binary with JSON output, a machine-readable schema, dry runs, and stable exit codes.                                   |
-| Repeatable procedures and guardrails for an agent                      | [Agent skills](/ai-agents/skills)             | Procedural playbooks that teach an agent when to use the CLI, the MCP, or the SDK.                                            |
+| You need                                                                      | Use                                           | Why                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Answers about Orderly docs, APIs, SDK symbols, contracts, or live market data | [Orderly MCP server](/ai-agents/orderly-mcp)  | Read-only reference data bundled with the MCP server, plus keyless live market, account, and analytics tools. No keys, no auth, no install required when you use the hosted endpoint. |
+| Live account and trading operations from an MCP client                        | [Orderly Trading MCP](/ai-agents/trading-mcp) | Wraps the `orderly` CLI over stdio. Keys stay in the OS keychain and never enter the MCP process.                                                                                     |
+| Live operations from a script, CI job, or terminal                            | [Agent CLI (`orderly`)](/ai-agents/agent-cli) | Single binary with JSON output, a machine-readable schema, dry runs, and stable exit codes.                                                                                           |
+| Repeatable procedures and guardrails for an agent                             | [Agent skills](/ai-agents/skills)             | Procedural playbooks that teach an agent when to use the CLI, the MCP, or the SDK.                                                                                                    |
 
 <Note>
   **Read-only vs. live trading.** The Orderly MCP server never touches an account or places an
@@ -24,14 +24,25 @@ Orderly exposes four surfaces for AI agents. They solve different problems, and 
 
 The names are similar, so check which server you are installing:
 
-| Package                        | Name in client config | Purpose                                                           | Transport                             |
-| ------------------------------ | --------------------- | ----------------------------------------------------------------- | ------------------------------------- |
-| `@orderly.network/mcp-server`  | `orderly`             | Docs, API reference, SDK symbols, contracts, workflows            | Hosted Streamable HTTP or local stdio |
-| `@orderly.network/trading-mcp` | `orderly-trading`     | Live account and trading operations through the CLI               | Local stdio only                      |
-| `@orderly.network/sdk-docs`    | `orderly-sdk-docs`    | Plugin and SDK source documentation for Builders Marketplace work | Local stdio                           |
+| Package                        | Name in client config | Purpose                                                                  | Transport                             |
+| ------------------------------ | --------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+| `@orderly.network/mcp-server`  | `orderly`             | Docs, API reference, SDK symbols, contracts, workflows, live market data | Hosted Streamable HTTP or local stdio |
+| `@orderly.network/trading-mcp` | `orderly-trading`     | Live account and trading operations through the CLI                      | Local stdio only                      |
+| `@orderly.network/sdk-docs`    | `orderly-sdk-docs`    | Plugin and SDK source documentation for Builders Marketplace work        | Local stdio                           |
 
 The first server is the reference layer. The second is the execution layer. The third is the
 plugin-authoring companion documented under [SDK Docs MCP](/build-on-omnichain/builder-marketplace/mcp-sdk-docs).
+
+## In-browser agents (WebMCP)
+
+Agents running inside a browser can use Orderly's WebMCP surface directly on
+[dashboard.orderly.network](https://dashboard.orderly.network): the dashboard registers read-only
+tools for markets, funding, account lookups, and platform analytics with the page's
+`document.modelContext`, and publishes a crawlable manifest at
+[`/webmcp.json`](https://dashboard.orderly.network/webmcp.json). Chrome's Gemini discovers and
+calls these tools through the WebMCP origin trial. Both `mcp.orderly.network` and
+`dashboard.orderly.network` also serve a `/.well-known/mcp` discovery document pointing at the
+hosted MCP endpoint.
 
 ## Recommended setup
 

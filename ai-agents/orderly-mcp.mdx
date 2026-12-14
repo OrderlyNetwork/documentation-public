@@ -1,15 +1,18 @@
 ---
 title: "Orderly MCP server"
-description: "Connect an AI client to Orderly documentation, APIs, SDK symbols, contracts, and workflows over the Model Context Protocol."
+description: "Connect an AI client to Orderly documentation, APIs, SDK symbols, contracts, workflows, and live market data over the Model Context Protocol."
 ---
 
 The Orderly MCP server is the reference layer for AI clients. It exposes Orderly documentation,
-API details, SDK symbols, contract addresses, and workflows as MCP tools and resources. It is
-read-only: it never reads account keys, signs a request, or places an order.
+API details, SDK symbols, contract addresses, workflows, and live read-only market, account, and
+analytics data as MCP tools and resources. It is read-only: it never reads account keys, signs a
+request, or places an order.
 
 - **Hosted endpoint:** `https://mcp.orderly.network/` (Streamable HTTP, no auth, no install)
 - **Local package:** `@orderly.network/mcp-server`
 - **Source:** [OrderlyNetwork/orderly-mcp](https://github.com/OrderlyNetwork/orderly-mcp)
+- **Discovery:** `GET /.well-known/mcp` on the server returns a JSON document advertising the
+  endpoint's name, URL, transport, and authentication requirements
 
 <Note>
   This is not the trading server. Orderly also publishes the [Trading MCP](/ai-agents/trading-mcp)
@@ -180,8 +183,11 @@ args = ["@orderly.network/mcp-server@latest"]
 
 ## Tools
 
-Every tool is a read-only lookup over data bundled at build time. None of them call the Orderly
-API, consume credentials, or have side effects.
+The server exposes 31 read-only tools in two groups: nine bundled reference tools over data
+compiled into the package, and 22 live data tools that query Orderly's public APIs at request
+time. None of them consume credentials, mutate state, or place orders.
+
+### Bundled reference tools
 
 | Tool                          | Purpose                                                      |
 | ----------------------------- | ------------------------------------------------------------ |
@@ -208,6 +214,60 @@ Use `scope: "sdk"` when you need an exact signature or prop name, and `get_compo
 you already know the component. For an endpoint, use `get_api_info` or the matching domain API
 tool instead of a broad search.
 
+### Live data tools
+
+The live tools call keyless Orderly public endpoints — the EVM API at
+`api-evm.orderly.network`, the Dashboard Query Service at
+`orderly-dashboard-query-service.orderly.network`, and the Data API at
+`data-api.orderly.network` — and return real-time data. Identical calls are cached in memory
+(30 seconds for market and account data, 5 minutes for analytics and historical series), and
+every result carries a provenance footer with the source URL and fetch time.
+
+**Market**
+
+| Tool                      | Purpose                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `get_markets`             | All active perpetual markets: 24h volume, price changes, and open interest   |
+| `get_market_detail`       | Single-symbol bundle: orderbook, recent trades, funding history, and candles |
+| `get_symbol_info`         | Leverage limits, tick/lot sizes, precision, and status for one symbol        |
+| `get_market_summary`      | Platform-wide snapshot: volume, open interest, trader counts, and fees       |
+| `get_funding_comparison`  | Funding rates on Orderly vs. other venues, with 1d/7d/30d averages           |
+| `get_recent_liquidations` | Recent liquidation events for one symbol, newest first                       |
+| `get_top_traders`         | Top addresses ranked by notional, volume, PnL, or trade count                |
+| `get_whale_context`       | Account state, open positions, and recent trades for one address             |
+| `get_platform_positions`  | Largest open positions platform-wide (liquidation-heatmap data)              |
+| `get_insurance_fund`      | Insurance fund balance, holdings, and status                                 |
+
+**Account**
+
+| Tool                | Purpose                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| `get_leaderboard`   | Daily realized PnL and volume leaderboard with filters and pagination      |
+| `get_positions`     | Largest open positions, filterable by account, broker, or symbol           |
+| `resolve_address`   | Map an EVM/Solana address or account ID to its broker/account pairs        |
+| `get_events`        | Historical trades, settlements, liquidations, and transfers (31-day range) |
+| `get_account_state` | Collateral, margin ratios, 24h PnL, and open positions for an address      |
+| `get_portfolio`     | Daily account-value time series with cumulative PnL (equity curve)         |
+
+**Agent-native**
+
+Two tools built on the Public Info API's `agentContext` and `positionContext` query types answer
+"what is this address doing on Orderly?" in a single call:
+
+| Tool                   | Purpose                                                                   |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `get_agent_context`    | Full snapshot of an address: account value, collateral, margin, positions |
+| `get_position_context` | One market's position, open orders, market snapshot, and account risk     |
+
+**Analytics**
+
+| Tool                       | Purpose                                                             |
+| -------------------------- | ------------------------------------------------------------------- |
+| `get_dashboard_main`       | Daily platform totals: volume, revenue, TVL, deposits, new accounts |
+| `get_tvl_by_chain`         | Total value locked broken down by chain                             |
+| `get_funding_rates`        | 8-hour funding-rate history for every perpetual symbol              |
+| `get_fund_flows_by_broker` | Daily deposits, withdrawals, and net flow per broker                |
+
 ## Resources
 
 Resources expose larger reference documents that an agent can read directly:
@@ -233,12 +293,15 @@ The resource handlers support fuzzy search and pagination, for example
 - "Explain the deposit workflow and the contract calls involved."
 - "Find the `useOrderEntry` signature and its parameters."
 - "What does the Public Info API return for `whaleContext`?"
+- "Compare BTC funding rates on Orderly with other venues."
+- "What is this address doing on Orderly right now?"
 
 ## Limits
 
-- **Bundled, not live.** The server serves documentation bundled at build time. It does not fetch
-  the live docs site, call the Orderly API, or read an account.
-- **Not an execution tool.** For balances, positions, orders, and withdrawals, use the
+- **Reference data is bundled; live data is fetched.** Documentation, SDK symbols, and the API
+  reference are compiled into the package at build time. The live data tools query Orderly's
+  public read APIs at request time; nothing on this server needs keys or touches an account.
+- **Not an execution tool.** For orders, withdrawals, and other account mutations, use the
   [Trading MCP](/ai-agents/trading-mcp) or the [CLI](/ai-agents/agent-cli).
 - **Versioned with the package.** Reinstall or restart the local server to pick up a new package
   version. The hosted server updates independently.
