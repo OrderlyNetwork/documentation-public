@@ -1,13 +1,13 @@
 ---
-title: "Broker Data Stream"
-description: "Authenticate as a broker admin and monitor user events across your broker through a dedicated WebSocket connection."
+title: "Builder Data Stream"
+description: "Authenticate as a Builder admin to monitor user activity across your platform through a dedicated WebSocket connection."
 ---
 
-The broker data stream delivers events for accounts belonging to your broker through one authenticated connection. It is intended for monitoring and supervision and does not accept trading actions.
+The Builder Data Stream lets you monitor events across all user accounts on your platform through one authenticated WebSocket connection. The stream is read-only and does not accept trading actions.
 
 ## Access and connection
 
-Broker stream access is available only to brokers explicitly enabled by Orderly. Contact Orderly to enable access and obtain the broker WebSocket endpoint for your environment. Use your configured **broker admin account ID** and an Orderly Key associated with that account. An ordinary user account cannot open a broker stream.
+Orderly must enable the Builder Data Stream for your platform. Contact Orderly to request access and get the WebSocket endpoint for your environment. Use your configured **Builder admin account ID** and an Orderly Key associated with that account. An ordinary user account cannot open this stream.
 
 Mainnet (production):
 
@@ -21,9 +21,9 @@ Staging/testnet:
 wss://testnet-ws-broker.orderly.org/ws/stream/{admin_account_id}
 ```
 
-Replace `{admin_account_id}` with your configured broker admin account ID. Use `/ws/stream/` in both environments. The account-level private stream endpoint is a separate connection.
+Replace `{admin_account_id}` with your configured Builder admin account ID. Use `/ws/stream/` in both environments. The account-level private stream endpoint is a separate connection.
 
-The server derives the broker from the configured admin account. You do not supply a broker ID to select another broker's data.
+The server identifies the Builder from the configured admin account. You cannot use a different Builder ID to access another Builder's data.
 
 ## Authentication
 
@@ -76,7 +76,7 @@ Replace the example values with your public key and a fresh timestamp and signat
 
 ## Subscribe and unsubscribe
 
-Use the plain topic name in subscription requests. The server scopes the subscription to your broker automatically.
+Use the plain topic name in subscription requests. The server automatically limits the subscription to your platform's accounts.
 
 ```json
 {
@@ -95,7 +95,7 @@ Use the plain topic name in subscription requests. The server scopes the subscri
 }
 ```
 
-Use the uppercase command names shown here. Command responses return uppercase event names. Send a separate request for each topic. Do not prefix subscription topics with a broker ID or account ID.
+Use the uppercase command names shown here. Command responses return uppercase event names. Send a separate request for each topic. Do not prefix subscription topics with a Builder ID or account ID.
 
 To unsubscribe, send `UN_SUBSCRIBE` with the topic names in a nonempty `params` array. The event name includes an underscore; `unsubscribe` is rejected. Changing only `event` in a subscribe request is not sufficient:
 
@@ -119,11 +119,11 @@ The response lists the topics actually removed:
 }
 ```
 
-An already removed topic is omitted from this response array. Broker subscriptions do not support the `params.symbol` filter shown on the account-level execution report page; filter received events in your application.
+An already removed topic is omitted from this response array. The Builder Data Stream does not support the `params.symbol` filter shown on the account-level execution report page. Filter received events in your application.
 
 ## Event topics
 
-Broker forwarding is available for the following event types. Access also depends on the topics enabled for your environment; confirm availability with Orderly when enabling the stream.
+The Builder Data Stream can forward the following event types. Confirm which topics Orderly has enabled for your environment.
 
 | Topic                   | Event data                                                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -134,28 +134,28 @@ Broker forwarding is available for the following event types. Access also depend
 | `position`              | [Position updates](/build-on-omnichain/websocket-api/private/position-push)                                         |
 | `liquidationsaccount`   | [Liquidation events for the liquidated account](/build-on-omnichain/websocket-api/private/liquidation-account-push) |
 
-Use the topics listed above and confirm that they are enabled for your broker. A successful subscription acknowledgment alone does not establish that a topic produces broker events.
+A successful subscription acknowledgment alone does not guarantee that the stream will deliver events for that topic.
 
 ### Message envelope
 
-Broker events use this envelope:
+Events on the Builder Data Stream use the following fields.
 
 | Field       | Type            | Description                                                                                                    |
 | ----------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `topic`     | string          | Broker-prefixed event topic: `{broker_id}@{topic}`. This differs from the plain topic used to subscribe.       |
+| `topic`     | string          | The event topic includes the Builder ID (`{broker_id}@{topic}`). Subscribe using the plain topic name.         |
 | `accountId` | string          | Account ID of the user whose event is being delivered, not the admin's account ID.                             |
 | `ts`        | number          | Message timestamp in Unix milliseconds.                                                                        |
 | `data`      | object or array | Event payload. `algoexecutionreport` contains an array of reports; other topics listed here contain an object. |
 
-The linked account-level pages describe each event's business fields. Broker payloads preserve the following wire-format details:
+The linked account-level pages describe each event's business fields. The Builder Data Stream uses the following payload formats.
 
 - `algoexecutionreport.data` is an array, including when it contains one report. `algoexecutionreportv2.data` is an object with optional nested `childOrders`.
 - `executionreport.data.averageExecutedPrice` is the cumulative average execution price. The payload also includes the `avgPrice` alias; do not expect the `avgExecutedPrice` spelling shown in the account-level example.
 - `executionreport.data.matchId` is a JSON number. Algo reports use a string-valued `matchId`. Do not expect the snake-case `match_id` field from the account-level execution report example.
-- `liquidationsaccount.data` is a single liquidation object containing `liquidationId`, `timestamp`, `transferAmountToInsuranceFund`, and a `positionsByPerp` array. The array wrapper in the account-level example does not apply to broker events.
+- `liquidationsaccount.data` is a single liquidation object containing `liquidationId`, `timestamp`, `transferAmountToInsuranceFund`, and a `positionsByPerp` array. The array wrapper in the account-level example does not apply to the Builder Data Stream.
 - `position.data.positions` is an array. Each position uses `updatedTime` for its update timestamp and includes `marginToken` for its margin asset, defaulting to `USDC`. Use `updatedTime` instead of the `updated_time` spelling in the account-level example.
-- `balance.data.balances` is keyed by token. Broker balance entries do not include `averageOpenPrice` or `pnl24H`; those fields in the account-level example are not part of the broker balance payload.
-- Optional fields with null values can be omitted. Examples on account-level pages do not require every field to be present in every broker event.
+- `balance.data.balances` is keyed by token. Balance updates on the Builder Data Stream omit the `averageOpenPrice` and `pnl24H` fields shown in the account-level example.
+- Optional fields with null values can be omitted. Examples on account-level pages do not require every field to be present in every event on the Builder Data Stream.
 
 Algo report versions use different `type` values:
 
@@ -165,7 +165,7 @@ Algo report versions use different `type` values:
 | Market         | `MARKET_ORDER`             | `MARKET`                |
 | Close position | `CLOSE_POSITION`           | `CLOSE_POSITION`        |
 
-The `MARKET` value in the linked account-level v1 example does not apply to broker v1 reports. Parse each topic using its own values. The two topics provide different report formats; do not assume every v1 event has a corresponding v2 event.
+The `MARKET` value in the linked account-level v1 example does not apply to v1 reports on the Builder Data Stream. Parse each topic using its own values. The two topics provide different report formats; do not assume every v1 event has a corresponding v2 event.
 
 For example, a balance update for a user under `example_broker` is:
 
@@ -190,7 +190,7 @@ The example shows selected balance fields. Use `accountId` to keep each user's s
 
 ### Liquidation event example
 
-A broker liquidation event contains one liquidation object. Its `positionsByPerp` array lists the affected perpetual positions:
+A liquidation event on the Builder Data Stream contains one liquidation object. Its `positionsByPerp` array lists the affected perpetual positions:
 
 ```json
 {
@@ -219,7 +219,7 @@ A broker liquidation event contains one liquidation object. Its `positionsByPerp
 
 ## Errors and reconnecting
 
-An unrecognized broker admin account is rejected when the connection is opened. Invalid credentials supplied in the URL also cause rejection and connection closure. Authentication and subscription command failures return `success: false`; broker stream error details are carried in `data`:
+An unrecognized Builder admin account is rejected when the connection is opened. Invalid credentials supplied in the URL also cause rejection and connection closure. When authentication or subscription fails, the Builder Data Stream returns `success: false` with error details in `data`.
 
 ```json
 {
@@ -231,7 +231,7 @@ An unrecognized broker admin account is rejected when the connection is opened. 
 }
 ```
 
-If access fails, verify the environment-specific endpoint, configured admin account, key ownership, signature encoding, and timestamp. A successful authentication does not replace broker access configuration.
+If access fails, verify the environment-specific endpoint, configured admin account, key ownership, signature encoding, and timestamp. Even if authentication succeeds, Orderly must enable the Builder Data Stream for your platform.
 
 The server can send a keep-alive request such as:
 
