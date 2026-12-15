@@ -21,6 +21,7 @@ type LlmsConfig = {
 };
 
 const ROOT = process.cwd();
+const OPENAPI_SPEC_FILES = ["orderly.openapi.yaml", "sv.openapi.yaml"];
 
 async function main() {
   const docs = await readJson<{
@@ -45,7 +46,7 @@ async function main() {
   const artifactText = `${llmsTxt}\n${llmsFullTxt}`;
 
   const artifactRoutes = extractArtifactRoutes(artifactText, llms.site.baseUrl);
-  validateArtifactRoutes(artifactRoutes, liveRouteSet, errors);
+  await validateArtifactRoutes(artifactRoutes, liveRouteSet, errors);
   validateForbiddenRoutePatterns(artifactRoutes, llms.verification?.forbiddenRoutePatterns ?? [], errors);
   validateDuplicateCompactRoutes(llmsTxt, llms.site.baseUrl, errors);
 
@@ -139,11 +140,23 @@ function extractArtifactRoutes(text: string, baseUrl: string) {
   return found;
 }
 
-function validateArtifactRoutes(routes: Set<string>, liveRouteSet: Set<string>, errors: string[]) {
+async function validateArtifactRoutes(routes: Set<string>, liveRouteSet: Set<string>, errors: string[]) {
   for (const route of routes) {
-    if (!liveRouteSet.has(route)) {
-      errors.push(`AI artifact contains drifted route: ${route}`);
+    if (liveRouteSet.has(route)) {
+      continue;
     }
+    if (OPENAPI_SPEC_FILES.includes(route)) {
+      try {
+        const stat = await fs.stat(path.join(ROOT, route));
+        if (!stat.isFile()) {
+          errors.push(`missing local OpenAPI spec file referenced by AI artifact: ${route}`);
+        }
+      } catch {
+        errors.push(`missing local OpenAPI spec file referenced by AI artifact: ${route}`);
+      }
+      continue;
+    }
+    errors.push(`AI artifact contains drifted route: ${route}`);
   }
 }
 
