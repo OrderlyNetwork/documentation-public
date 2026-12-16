@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import process from "node:process";
 import { rimraf } from "rimraf";
 import chalk from "chalk";
+import { generateOpenApiJson } from "./generate-openapi-json";
 
 const techdocPath = "./sdks/tech-doc";
 const restfulApiPath = "./build-on-omnichain/restful-api";
@@ -167,6 +168,7 @@ function rewriteTechDocLinks(content: string, currentFile: string, lookup: Map<s
 }
 
 async function main() {
+  await generateOpenApiJson();
   await updateOpenApi();
   await generateTechDocs();
 }

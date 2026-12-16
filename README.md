@@ -44,8 +44,12 @@ In order to run the script, do the following:
 - Install Node.js 24 and PNPM 9.0.6
 - Install dependencies via: `npm ci`
 - Run update script: `npm run update`
+- Regenerate machine-readable OpenAPI JSON: `npm run update:openapi-json` (also run by `npm run update`)
 - Regenerate AI artifacts: `npm run update:llms`
 - Verify AI docs artifacts and route validity: `npm run check:ai-docs`
+
+`orderly.openapi.json` and `sv.openapi.json` are generated from the matching YAML specs
+and should be committed whenever the YAML specs change.
 
 ### AI-friendly docs
 

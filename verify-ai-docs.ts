@@ -21,7 +21,12 @@ type LlmsConfig = {
 };
 
 const ROOT = process.cwd();
-const OPENAPI_SPEC_FILES = ["orderly.openapi.yaml", "sv.openapi.yaml"];
+const OPENAPI_SPEC_FILES = [
+  "orderly.openapi.yaml",
+  "orderly.openapi.json",
+  "sv.openapi.yaml",
+  "sv.openapi.json"
+];
 
 async function main() {
   const docs = await readJson<{
