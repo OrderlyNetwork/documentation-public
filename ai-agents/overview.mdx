@@ -5,6 +5,12 @@ description: "Choose the right Orderly surface for an AI agent: the Orderly MCP 
 
 Orderly exposes four surfaces for AI agents. They solve different problems, and most agent setups use more than one.
 
+## How to connect an AI agent to Orderly
+
+To connect an AI agent to Orderly, connect the hosted read-only Orderly MCP server at `https://mcp.orderly.network/` first. It uses Streamable HTTP, needs no auth or install, and covers docs, REST/WebSocket details, SDK symbols, contracts, workflows, and live read-only market data. Add the [Trading MCP](/ai-agents/trading-mcp) or [`orderly` CLI](/ai-agents/agent-cli) only if the agent needs live account operations, and start those on testnet with read-only mode until you explicitly approve mutations.
+
+For a guided install, paste the [setup prompt](/ai-agents/setup). For client-specific commands and config snippets, see [Orderly MCP server](/ai-agents/orderly-mcp).
+
 ## Choose a surface
 
 | You need                                                                      | Use                                           | Why                                                                                                                                                                                   |
@@ -19,6 +25,17 @@ Orderly exposes four surfaces for AI agents. They solve different problems, and 
   order. The Trading MCP and the CLI can mutate account state. Use testnet first and require
   explicit approval before mainnet mutations.
 </Note>
+
+## Canned prompts
+
+Use these prompts as starting points; replace placeholders with your own values.
+
+| Task                          | Prompt                                                                                                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore docs and APIs         | "Use the Orderly MCP server to find the documented flow for placing my first order. Summarize the steps and link the Orderly docs pages you used."                                                            |
+| Build a DEX or trading UI     | "Read `https://orderly.network/skill.md` and set up Orderly for building a trading UI. Connect the read-only MCP, install only the orderly-sdk skill, and follow it. Do not create a wallet or place orders." |
+| Inspect an account on testnet | "Connect the Orderly Trading MCP in read-only mode on testnet. Call orderly_status and auth_list, then show my account balance and open positions. Do not place orders or change settings."                   |
+| Script or CI workflow         | "Install the orderly CLI and use orderly schema --json to list commands for market data and order placement. Default to testnet and use --dry-run before any mutation."                                       |
 
 ## Three MCP servers, three jobs
 
@@ -124,8 +141,31 @@ If you are building an agent that reads documentation directly:
 - Use the hosted MCP at `https://mcp.orderly.network` when the client supports MCP.
 - Use [`llms.txt`](https://orderly.network/docs/llms.txt) for a compact, curated index and
   [`llms-full.txt`](https://orderly.network/docs/llms-full.txt) for the full docs index.
+- Use the OpenAPI specs for exact request and response shapes: EVM/REST API in
+  [YAML](https://orderly.network/docs/orderly.openapi.yaml) or
+  [JSON](https://orderly.network/docs/orderly.openapi.json), and Strategy Vault in
+  [YAML](https://orderly.network/docs/sv.openapi.yaml) or
+  [JSON](https://orderly.network/docs/sv.openapi.json).
 - Prefer the pages in this tab over stale third-party summaries. The CLI and MCP surfaces are
   versioned; the docs pages link to the authoritative source for each tool.
+
+## FAQ
+
+### Do I need to install an MCP server to use Orderly with an AI agent?
+
+No for the reference layer. The hosted Orderly MCP at `https://mcp.orderly.network/` uses Streamable HTTP and requires no auth or install. Use the local `@orderly.network/mcp-server` stdio fallback only when your client does not support remote MCP or you want a pinned package.
+
+### Can an AI agent trade on my Orderly account?
+
+Yes, through the [Trading MCP](/ai-agents/trading-mcp) or [Agent CLI](/ai-agents/agent-cli), which are opt-in execution surfaces. Keys stay in the OS keychain, and signing happens in the CLI. Start in read-only mode on testnet and require explicit confirmation before mainnet orders, withdrawals, leverage changes, or key operations.
+
+### Which MCP server should I use for docs versus trading?
+
+Use the [Orderly MCP server](/ai-agents/orderly-mcp) for docs, APIs, SDK symbols, contracts, and read-only market data; the [Trading MCP](/ai-agents/trading-mcp) for live account and order tools; and the [SDK Docs MCP](/build-on-omnichain/builder-marketplace/mcp-sdk-docs) for plugin and SDK source documentation.
+
+### Are machine-readable API specs available?
+
+Yes. See the OpenAPI YAML and JSON specs under [Docs for agents](#docs-for-agents), plus [`llms.txt`](https://orderly.network/docs/llms.txt) and [`llms-full.txt`](https://orderly.network/docs/llms-full.txt).
 
 ## Next steps
 

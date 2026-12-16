@@ -122,6 +122,27 @@ should tell you this instead of claiming the setup is live.
 | Existing MCP servers disappeared      | The agent should merge, not replace. Restore the backup or re-add the missing entry.                                 |
 | Trading MCP installed without asking  | Remove `orderly-trading` and re-run the prompt; live trading is opt-in.                                              |
 
+## FAQ
+
+### Do I need to install the Orderly MCP server locally?
+
+No. The hosted endpoint at `https://mcp.orderly.network/` works with any client that supports remote Streamable HTTP MCP servers. Use the local stdio fallback only when remote MCP is not supported or you want to pin the package.
+
+### Can the agent place trades immediately after setup?
+
+Only if you choose live operations and explicitly confirm. The default setup connects the read-only reference MCP; the Trading MCP and CLI are opt-in and start read-only on testnet.
+
+### Is the onboarding skill installed?
+
+No. The onboarding runbook is a one-time read at [`https://orderly.network/skill.md`](https://orderly.network/skill.md). Only `orderly-sdk` is installable, and only for DEX or trading-UI builds.
+
+### Where are the machine-readable API specs?
+
+The EVM/REST and Strategy Vault OpenAPI specs are published as YAML and JSON:
+
+- [orderly.openapi.yaml](https://orderly.network/docs/orderly.openapi.yaml) and [orderly.openapi.json](https://orderly.network/docs/orderly.openapi.json)
+- [sv.openapi.yaml](https://orderly.network/docs/sv.openapi.yaml) and [sv.openapi.json](https://orderly.network/docs/sv.openapi.json)
+
 ## Related
 
 - [Onboarding runbook (`/skill.md`)](https://orderly.network/skill.md)

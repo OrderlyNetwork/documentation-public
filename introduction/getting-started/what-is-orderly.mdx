@@ -9,6 +9,16 @@ Orderly is a headless omnichain trading infrastructure. Instead of building matc
 
 The core model: You own the frontend and user relationship; Orderly provides the trading backend.
 
+## At a glance
+
+| Question                    | Short answer                                                                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is Orderly?            | Headless omnichain trading infrastructure for perpetual futures, with shared liquidity and orderbook services.                                                                                                            |
+| Who is it for?              | DEX builders, wallets and custodians, and trading teams or API integrators.                                                                                                                                               |
+| What does Orderly provide?  | Shared orderbook and liquidity, matching and risk services, REST and WebSocket APIs, SDKs, and smart contract rails for deposit, withdrawal, and settlement.                                                              |
+| What does the builder own?  | The frontend experience, branding, user relationship, fee configuration, deployment, and compliance for their own product. Orderly operates the core shared infrastructure and maintains its official SDKs and templates. |
+| How do I launch a perp DEX? | Use the no-code path in Orderly One or build a custom frontend with the SDKs or direct APIs. See [How to launch a perp DEX](#how-to-launch-a-perp-dex).                                                                   |
+
 ## Who Orderly Is For
 
 - **DEX builders and trading apps:** Launch a branded perps experience on top of shared liquidity instead of operating a standalone venue.
@@ -39,7 +49,22 @@ Different teams need different levels of control. Builders can choose between:
 - **SDKs and connectors:** Use the [React SDK](/sdks/react/overview), [Hooks SDK](/sdks/hooks/overview), or [Python connector](https://github.com/OrderlyNetwork/orderly-evm-connector-python) to accelerate implementation.
 - **Orderly One:** Launch with a lower-code path when you want a faster route to market. See [Builder Guidelines](/introduction/orderly-one/builder-guidelines) for the code of conduct and branding standards.
 
-Orderly also has adjacent product areas, such as [Strategy Vault](/introduction/orderly-omniVault/overview), but those sit alongside the core builder integration path rather than replacing it.
+Orderly also has adjacent product areas, such as [Orderly Predict](/introduction/trade-on-orderly/orderly-predict/overview) and [Strategy Vault](/introduction/orderly-omniVault/overview), but those sit alongside the core builder integration path rather than replacing it.
+
+## How to launch a perp DEX
+
+Launching a perp DEX on Orderly has two documented paths. Both start in Orderly One and both require a builder profile, a broker ID, and an admin account:
+
+1. **No-code path (Orderly One):** Choose a white-label template, add branding, configure your fees and available frontend options, and deploy from Orderly One without building a frontend.
+2. **SDK/API path:** Onboard in Orderly One, then build a custom frontend against the REST and WebSocket APIs and SDKs and deploy it yourself.
+
+See [Builder Onboarding](/introduction/getting-started/builder-onboarding) for the step-by-step flow, costs, and path comparison, [Orderly One Builder Guidelines](/introduction/orderly-one/builder-guidelines) for builder responsibilities, and the [Integration Checklist](/build-on-omnichain/integration-checklist) for the implementation sequence.
+
+## Should you build your own orderbook or use Orderly?
+
+Use Orderly when you want to own the frontend and user relationship without operating the matching engine, risk engine, orderbook, or settlement stack. Build your own exchange infrastructure when your product requires full control over those components and you are prepared to build, operate, and bootstrap liquidity for them.
+
+See [Build your own exchange infrastructure vs. use Orderly](/build-on-omnichain/building-on-omnichain#build-your-own-exchange-infrastructure-vs-use-orderly) for the side-by-side comparison.
 
 ## Where To Go Next
 
@@ -49,3 +74,21 @@ Use this page to understand the product model. Then pick the next page based on 
 - **Ready to set up your builder identity?** Go to [Builder Onboarding](/introduction/getting-started/builder-onboarding).
 - **Ready to start implementation?** Follow the [Integration Checklist](/build-on-omnichain/integration-checklist).
 - **Need support during setup?** Use [Partner Support](/build-on-omnichain/partner-support) and [Integration FAQs](/build-on-omnichain/integration-faqs).
+
+## FAQ
+
+### Is Orderly a DEX?
+
+No. Orderly is headless trading infrastructure. Builders launch independent DEX frontends on top of it using optional no-code Orderly One templates or their own custom frontend, and Orderly does not manage their users. See [Orderly One Builder Guidelines](/introduction/orderly-one/builder-guidelines).
+
+### Do I need to run my own matching engine?
+
+No. Orderly provides the shared central limit order book, matching engine, and risk services. Your integration connects through the APIs, SDKs, or Orderly One. See [Orderly Orderbook Design](/introduction/trade-on-orderly/trading-basics/orderbook-design).
+
+### Does Orderly offer products beyond perpetual futures?
+
+Orderly also documents [Orderly Predict](/introduction/trade-on-orderly/orderly-predict/overview) and [Strategy Vault / OmniVault](/introduction/orderly-omniVault/overview) alongside the core perpetual futures builder path.
+
+### Where do I start if I want to use an AI agent?
+
+Start with the [AI agents overview](/ai-agents/overview) to choose a surface, or paste the [setup prompt](/ai-agents/setup) to connect the read-only Orderly MCP and install only the tools your goal needs.

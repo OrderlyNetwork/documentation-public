@@ -9,6 +9,19 @@ Builders can create a perp DEX on top of Orderly's shared-liquidity orderbook, w
 
 The [Orderly Dashboard](https://dashboard.orderly.network/markets) shows the public market data your integration will consume: prices, 24h volume, open interest, funding rates, and per-market detail pages.
 
+## Build your own exchange infrastructure vs. use Orderly
+
+Use Orderly when you want to launch a trading product without operating the matching engine, risk engine, orderbook, or settlement stack yourself. Build your own orderbook and exchange infrastructure when your product requires full control over those components and you are prepared to build, operate, and bootstrap liquidity for them.
+
+| Decision area                 | Build your own infrastructure                                                     | Build on Orderly                                                                                                                                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Orderbook, matching, and risk | You design, build, and operate the orderbook, matching engine, and risk services. | Orderly provides the shared central limit order book, matching engine, and risk services ([Orderbook Design](/introduction/trade-on-orderly/trading-basics/orderbook-design)).                                                                    |
+| Liquidity                     | You source and bootstrap liquidity for your venue.                                | Your users trade against Orderly's shared liquidity layer across supported chains.                                                                                                                                                                |
+| Settlement and custody        | You design and operate the settlement and custody rails.                          | Orderly provides on-chain deposit, withdrawal, and settlement rails; users keep control of their wallets.                                                                                                                                         |
+| Frontend and brand            | You build and operate the frontend and user experience.                           | You own the frontend experience, brand, and user relationship, built with APIs, SDKs, UI components, or an optional Orderly One no-code frontend.                                                                                                 |
+| Operations and compliance     | You operate the venue and its compliance obligations.                             | You operate your frontend deployment and remain responsible for user support, disclosures, and compliance for your product; Orderly operates the core shared infrastructure ([Builder Guidelines](/introduction/orderly-one/builder-guidelines)). |
+| Fees                          | You define your own fee model.                                                    | You configure user-facing fees on top of Orderly's base fee and keep the difference between your fees and Orderly's base fee ([Trading fees](/introduction/trade-on-orderly/trading-basics/trading-fees)).                                        |
+
 ## What builders get
 
 - **Shared liquidity:** Access the same liquidity layer used across the Orderly ecosystem.
@@ -48,6 +61,20 @@ Use these pages as your builder onboarding path:
 - **Integrate against the APIs:** Use the [API introduction](/build-on-omnichain/introduction) and [API authentication guide](/build-on-omnichain/api-authentication).
 - **Display announcements and campaigns:** Use the public [Blogpost API](/build-on-omnichain/blogpost/overview) to retrieve published feeds and articles for your platform.
 - **Handle onboarding questions:** Use [Integration FAQs](/build-on-omnichain/integration-faqs) and [Partner Support](/build-on-omnichain/partner-support) for builder-facing support guidance.
+
+## FAQ
+
+### Do I need to build my own matching engine?
+
+No. Orderly provides the orderbook, matching, and risk services. Your team builds the frontend and integration flows and connects through the APIs, SDKs, or Orderly One.
+
+### Can I keep my own frontend and brand?
+
+Yes. Builders control the frontend, branding, user relationship, and fee configuration. Orderly does not operate your DEX or manage your users; see [Orderly One Builder Guidelines](/introduction/orderly-one/builder-guidelines).
+
+### What do I still own if I build on Orderly?
+
+Your frontend deployment, user support and disclosures, and compliance for your product. Orderly operates and secures its core shared infrastructure and maintains its official repositories, SDKs, and templates.
 
 <Info>
   Start with [Builder Onboarding](/introduction/getting-started/builder-onboarding). If you are
