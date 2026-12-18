@@ -131,6 +131,7 @@ The Builder must:
 
   <Step title="Publish Builder Oracle prices">
     Builder Oracle feeds publish Index Price updates to the dedicated oracle WebSocket endpoint.
+    Complete [WebSocket authentication](#websocket-authentication) before publishing.
 
 ```json
 {
@@ -201,6 +202,50 @@ GET /v1/broker/listing/builder_sources?base_ccy=XYZZZ
   </Step>
 </Steps>
 
+## WebSocket authentication
+
+### Endpoints
+
+| Environment | WebSocket host |
+| :--- | :--- |
+| Mainnet | `wss://ws-oracle.orderly.org` |
+| Testnet | `wss://testnet-ws-oracle.orderly.org` |
+
+The full endpoint is `{host}/v1/ws/oracle/push/{account_id}`, where `account_id` is your broker admin account ID. Use the host that matches your account's environment. Testnet accounts cannot authenticate on the Mainnet host.
+
+### Authentication methods
+
+Both methods use the same authentication parameters:
+
+- `orderly_key`: your Orderly public key, including the required `ed25519:` prefix.
+- `timestamp`: the current Unix timestamp in milliseconds, as a decimal string, within five minutes (±5 minutes) of the server time.
+- `sign`: the Ed25519 signature of the timestamp string, encoded as unpadded base64url.
+
+**Authenticate during connection:** append `orderly_key`, `timestamp`, and `sign` as URL query parameters. Keep the colon in `ed25519:<pubkey>` unescaped because the oracle endpoint does not URL-decode query parameters. The [full example](#full-example) uses this method.
+
+**Authenticate after connection:** connect to the endpoint without query parameters, then send the following WebSocket message with a freshly generated timestamp and signature:
+
+```json
+{
+  "id": "auth_1",
+  "event": "auth",
+  "params": {
+    "orderly_key": "ed25519:<pubkey>",
+    "timestamp": "<ms timestamp>",
+    "sign": "<unpadded base64url Ed25519 signature over the timestamp>"
+  }
+}
+```
+
+For either method, wait for a successful authentication response before sending any `publish` messages:
+
+```json
+{
+  "event": "auth",
+  "success": true
+}
+```
+
 ## Full example
 
 The following example separates the reusable WebSocket client from your provider logic. The SDK file signs the connection, keeps the WebSocket alive, handles reconnects, and publishes `indexpricefeed` messages. The provider file only decides which price to publish.
@@ -210,7 +255,9 @@ The following example separates the reusable WebSocket client from your provider
   `ORDERLY_KEY`, and `ORDERLY_SECRET` from a secure secret manager or environment variables.
 </Warning>
 
-`ORDERLY_KEY` is your Orderly public key and may include the `ed25519:` prefix. `ORDERLY_SECRET` should be the base58-encoded raw Ed25519 private key without the `ed25519:` prefix.
+`ORDERLY_KEY` is your Orderly public key and must include the `ed25519:` prefix. `ORDERLY_SECRET` should be the base58-encoded raw Ed25519 private key without the `ed25519:` prefix.
+
+The sample defaults to Mainnet. To use a Testnet account, set `ORACLE_WS_DOMAIN` to `wss://testnet-ws-oracle.orderly.org`.
 
 This sample reconnects after connection or runtime errors. If authentication fails repeatedly, verify the account ID, key, secret, timestamp, and WebSocket endpoint.
 
@@ -275,11 +322,12 @@ class OracleProviderClient:
 
     def _build_url(self) -> str:
         timestamp = str(int(time.time() * 1000))
+        # Keep ":" in "ed25519:<pubkey>" unescaped; the oracle endpoint does not URL-decode query params.
         query = urlencode({
             "orderly_key": self.config.orderly_key,
             "timestamp": timestamp,
             "sign": self._sign(timestamp),
-        })
+        }, safe=":")
         return f"{self.config.domain}{WS_PATH}/{self.config.account_id}?{query}"
 
     async def _receive_loop(self):
