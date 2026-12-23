@@ -21,24 +21,30 @@ Full fee rules: [Fee share](#fee-share). Full lifecycle: [Lifecycle thresholds](
 
 ## Network parameters
 
+Every depth threshold applies **per side**. Orderly measures bids and asks
+separately within **±5% of the mid-price**.
+
 | Parameter             | Mainnet     | Testnet     |
 | --------------------- | ----------- | ----------- |
 | **IF Requirement**    | 25,000 USDC | 100 USDC    |
-| **Depth Warning**     | 25,000 USDC | 500 USDC    |
-| **Depth Limit**       | 12,500 USDC | 250 USDC    |
+| **Depth Warning**     | 10,000 USDC | 500 USDC    |
+| **Depth Limit**       | 5,000 USDC  | 250 USDC    |
+| **Depth Restore**     | 8,000 USDC  | 400 USDC    |
 | **Depth hold window** | 10 minutes  | 10 minutes  |
+| **Restriction delay** | 10 minutes  | 10 minutes  |
+| **Recovery window**   | 10 minutes  | 5 minutes   |
 | **Fee share**         | 50%         | 50%         |
 
 - **IF Requirement** — Per-effective-symbol Insurance Fund threshold on the assigned IF account. The account balance must stay **strictly above** this amount times the number of effective symbols (`IF balance > IF Requirement × n`). Effective symbols are markets in `NEW`, `PENDING`, `POST_ONLY`, `ACTIVE`, or `REDUCE_ONLY`. Multi-symbol examples are in [Insurance Fund and Market Maker accounts](#insurance-fund-and-market-maker-accounts).
-- **Depth Warning** — Per-side order book depth inside the **±5%** band (bid and ask checked separately). **Launch:** both sides must stay **≥ Depth Warning** for the full depth hold window before `POST_ONLY` can move to `ACTIVE`. **After launch:** depth **below** Depth Warning is thin liquidity and can trigger depth warnings (for example Telegram). Keep market-making **at or above** this level.
-- **Depth Limit** — Lower per-side depth floor than Depth Warning (also within ±5%, each side). If **either** side falls **below Depth Limit**, Orderly can restrict the market (for example into `REDUCE_ONLY`). This is the hard liquidity floor, not just an alert.
-- **Depth hold window** — How long both sides must continuously stay **≥ Depth Warning** before full trading can open. It is a **time window**, not a USDC amount. Same on Mainnet and Testnet (**10 minutes**).
-  - Check bid depth within ±5% and ask depth within ±5%.
-  - Both must be **≥ Depth Warning** at the same time.
-  - That condition must hold **without interruption for 10 consecutive minutes**.
-  - If either side dips **below** Depth Warning even briefly, the timer **resets** and you need another full 10 minutes.
-  - After an uninterrupted 10 minutes, the market **can** move to `ACTIVE` (full trading, including market orders).
-  - Example (Mainnet): both sides at 30,000 USDC for 10 minutes → passes. Fine for 9 minutes then bid drops to 20,000 USDC → resets. Ask healthy but bid only 10,000 USDC the whole time → does not pass.
+- **Depth Warning** is the target for market makers. At launch, both sides must
+  meet this threshold for the full **depth hold window**. After launch, a drop
+  below it on either side can trigger a warning.
+- **Depth Limit** is the minimum depth after launch. If the lower of the two
+  sides stays below it for the **restriction delay**, the market automatically
+  enters `REDUCE_ONLY`.
+- **Depth Restore** is the minimum depth required on both sides for the
+  **recovery window** before the market can automatically return to `ACTIVE`.
+  [Other risk checks also apply](#after-launch).
 - **Fee share** — Default **50%** of Orderly **base taker fees** on the market (same on Mainnet and Testnet). Scope, settlement, and reconciliation are in [Fee share](#fee-share).
 
 Use Mainnet values for production. Use Testnet values when validating listing and market-making before mainnet launch.
@@ -100,7 +106,8 @@ See [Isolated Margin](/introduction/trade-on-orderly/perpetual-futures/isolated-
 
 New markets do not open for full trading immediately. They move through status transitions as listing, liquidity, and risk conditions change. These controls apply only to the affected market and do not change standard Orderly markets or markets assigned to a different IF account.
 
-Threshold amounts and the depth hold window are defined once in [Network parameters](#network-parameters).
+See [Network parameters](#network-parameters) for the thresholds and timing on
+each network.
 
 ### Status matrix
 
@@ -116,21 +123,36 @@ Threshold amounts and the depth hold window are defined once in [Network paramet
 
 ### Launch gate
 
-The market stays in `POST_ONLY` (limit orders only) until liquidity is proven continuous—not just present for a moment.
-
-To open full trading:
+A market starts in `POST_ONLY`. Orderly checks the following conditions before
+opening full trading.
 
 1. Bid depth within ±5% **and** ask depth within ±5% are each **≥ Depth Warning** for the network.
 2. Both sides hold that condition for the full **depth hold window** without interruption.
 3. When the window completes, the market **can** move to `ACTIVE` (including market orders).
 
-If either side breaks **below** Depth Warning during the window, the timer resets. Step-by-step behavior and examples are under **Depth hold window** in [Network parameters](#network-parameters).
+If either side falls below **Depth Warning**, the timer resets. For example, on
+Mainnet, 10,000 USDC on each side for 10 minutes meets the depth requirement. If
+bids fall to 9,900 USDC after nine minutes, the full window starts again once
+both sides reach 10,000 USDC.
 
 ### After launch
 
-After launch, Orderly continues to monitor depth against **Depth Warning** (soft / alert when depth is **below** this level) and **Depth Limit** (hard floor that can trigger restriction such as `REDUCE_ONLY`). See the definitions under [Network parameters](#network-parameters).
+Orderly checks depth once per minute. See
+[Network parameters](#network-parameters) for the thresholds on each network.
 
-If conditions deteriorate, Orderly can move the market into **`REDUCE_ONLY`**, where only position-closing orders are allowed. A symbol in `REDUCE_ONLY` still counts toward the IF Requirement and the 5-market cap; you may need to restore IF balance and liquidity before the market can recover. A market that cannot recover may then move through **`DELISTING`** to **`DELISTED`**.
+- **Restriction.** On Mainnet, if bid or ask depth stays below 5,000 USDC
+  for 10 minutes, the market automatically enters `REDUCE_ONLY`. If both
+  sides reach at least 5,000 USDC before the restriction takes effect, the timer
+  resets.
+- **Recovery.** Once restricted, the market can return to `ACTIVE` automatically
+  when both sides maintain at least 8,000 USDC for 10 minutes on Mainnet. On
+  Testnet, both sides must maintain at least 400 USDC for 5 minutes. The
+  Insurance Fund and price sources must also pass their checks, and delisting
+  must not be in progress.
+
+In `REDUCE_ONLY`, traders can reduce or close existing positions. The market
+still counts toward the IF Requirement and the 5-market cap. If conditions do
+not recover, the market may move through `DELISTING` to `DELISTED`.
 
 Other restriction and delisting triggers include:
 
